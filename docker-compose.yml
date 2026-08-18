@@ -1,0 +1,104 @@
+version: '3.9'
+
+# ── OnionGuard-X Docker Compose ───────────────────────────────────────────────
+# Starts 3 services: PostgreSQL, FastAPI backend, React frontend
+
+services:
+
+  # ── Database ────────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: onionguard_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-onionguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-onionguard_secret_2024}
+      POSTGRES_DB: ${POSTGRES_DB:-onionguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-onionguard} -d ${POSTGRES_DB:-onionguard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - onionguard_net
+
+  # ── Backend ─────────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: onionguard_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Override host to use Docker service name
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-onionguard}:${POSTGRES_PASSWORD:-onionguard_secret_2024}@db:5432/${POSTGRES_DB:-onionguard}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-onionguard}:${POSTGRES_PASSWORD:-onionguard_secret_2024}@db:5432/${POSTGRES_DB:-onionguard}
+      POSTGRES_HOST: db
+      ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app   # Hot-reload in development
+      - /app/__pycache__ # Exclude cache from mount
+    command: >
+      sh -c "
+        echo 'Running Alembic migrations...' &&
+        alembic upgrade head &&
+        echo 'Starting FastAPI server...' &&
+        uvicorn main:app --host 0.0.0.0 --port 8000 --reload --log-level info
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - onionguard_net
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    image: node:20-alpine
+    container_name: onionguard_frontend
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+      VITE_WS_BASE_URL: ws://localhost:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules   # Prevent overwriting container node_modules
+    command: >
+      sh -c "
+        echo 'Installing dependencies...' &&
+        npm install &&
+        echo 'Starting Vite dev server...' &&
+        npm run dev -- --host 0.0.0.0
+      "
+    depends_on:
+      - backend
+    networks:
+      - onionguard_net
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  pgdata:
+    driver: local
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  onionguard_net:
+    driver: bridge
