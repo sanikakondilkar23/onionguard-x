@@ -97,3 +97,4 @@ data/models/
 
 # Jupyter
 .ipynb_checkpoints/
+.venv_test/ 

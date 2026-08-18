@@ -6,18 +6,14 @@ import pytest
 from httpx import AsyncClient, ASGITransport
 
 # Import the FastAPI app
-import sys, os
+import sys
+import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 
 from main import app
 
 
-@pytest.fixture
-def anyio_backend():
-    return 'asyncio'
-
-
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_root_endpoint():
     """Root endpoint returns app name and version."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -29,7 +25,7 @@ async def test_root_endpoint():
     assert "health" in data
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_health_endpoint():
     """Health endpoint returns status and uptime."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -42,7 +38,7 @@ async def test_health_endpoint():
     assert data["app"] == "OnionGuard-X"
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_system_endpoint():
     """System endpoint returns capability flags."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -54,7 +50,7 @@ async def test_system_endpoint():
     assert 1 in data["phases_complete"]
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_docs_available():
     """OpenAPI docs are served."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -62,7 +58,7 @@ async def test_docs_available():
     assert response.status_code == 200
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_unknown_route_returns_404():
     """Unknown routes return 404."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -70,7 +66,7 @@ async def test_unknown_route_returns_404():
     assert response.status_code == 404
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_cors_headers_present():
     """CORS headers are present for allowed origins."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
