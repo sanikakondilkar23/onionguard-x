@@ -2,19 +2,12 @@
 OnionGuard-X Facility ORM Model
 Represents an onion storage facility.
 """
-
 from __future__ import annotations
-
-import uuid
-from typing import TYPE_CHECKING
 
 from sqlalchemy import String, Float, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base
-
-if TYPE_CHECKING:
-    pass
 
 
 class Facility(Base):

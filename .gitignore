@@ -31,13 +31,13 @@ env/
 ENV/
 env.bak/
 venv.bak/
+.venv_test/
 
-# Environment files
+# Environment files — SECRETS
 .env
 .env.local
 .env.*.local
 !.env.example
-!configs/.env.example
 
 # Node
 node_modules/
@@ -84,7 +84,6 @@ coverage.xml
 .pytest_cache/
 
 # Alembic
-# Keep versions directory but ignore compiled
 backend/alembic/versions/__pycache__/
 
 # ML models (large files)
@@ -97,4 +96,6 @@ data/models/
 
 # Jupyter
 .ipynb_checkpoints/
-.venv_test/ 
+
+# SQLite databases (auto-created at runtime)
+*.db

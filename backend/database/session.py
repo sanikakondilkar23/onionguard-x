@@ -1,9 +1,10 @@
 """
 OnionGuard-X Database Session Management
-Async SQLAlchemy engine + session factory.
+Async SQLAlchemy engine + session factory with automatic PostgreSQL/SQLite detection.
 """
 from __future__ import annotations
 
+import socket
 from collections.abc import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import (
@@ -12,35 +13,71 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from core.config import get_settings
-from core.logging import get_logger
+from config import get_settings, get_logger
+from database.base import Base
 
 logger = get_logger(__name__)
 settings = get_settings()
 
-# ── Engine ────────────────────────────────────────────────────────────────────
+SQLITE_FALLBACK_URL = "sqlite+aiosqlite:///./onionguard.db"
 
-engine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DEBUG,          # SQL query logging in development
-    pool_size=10,
-    max_overflow=20,
-    pool_pre_ping=True,            # verify connections before use
-    pool_recycle=3600,             # recycle after 1 hour
-)
+def _is_postgres_reachable(host: str, port: int) -> bool:
+    """Quick socket check to verify PostgreSQL accessibility."""
+    try:
+        with socket.create_connection((host, port), timeout=1.0):
+            return True
+    except Exception:
+        return False
 
-# ── Session factory ───────────────────────────────────────────────────────────
+# Determine database URL: PostgreSQL if online, SQLite otherwise
+if "postgresql" in settings.DATABASE_URL:
+    if _is_postgres_reachable(settings.POSTGRES_HOST, settings.POSTGRES_PORT):
+        db_url = settings.DATABASE_URL
+        connect_args = {}
+        logger.info(f"Connected to PostgreSQL at {settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}")
+    else:
+        db_url = SQLITE_FALLBACK_URL
+        connect_args = {"check_same_thread": False}
+        logger.info(f"PostgreSQL unreachable at {settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}. Using local SQLite database.")
+else:
+    db_url = settings.DATABASE_URL
+    connect_args = {"check_same_thread": False} if "sqlite" in db_url else {}
 
+if "sqlite" in db_url:
+    engine = create_async_engine(
+        db_url,
+        echo=settings.DEBUG,
+        connect_args=connect_args,
+    )
+else:
+    engine = create_async_engine(
+        db_url,
+        echo=settings.DEBUG,
+        pool_size=10,
+        max_overflow=20,
+        pool_pre_ping=True,
+        pool_recycle=3600,
+    )
+
+# Session factory
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
-    expire_on_commit=False,        # keep objects accessible after commit
+    expire_on_commit=False,
     autocommit=False,
     autoflush=False,
 )
 
+async def init_db():
+    """Ensure all database tables exist."""
+    import database  # noqa: F401
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("Database initialized successfully", url=db_url)
+    except Exception as exc:
+        logger.error(f"Error initializing database tables: {exc}")
 
-# ── Dependency ────────────────────────────────────────────────────────────────
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency that yields a database session."""

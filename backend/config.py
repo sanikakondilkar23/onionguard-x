@@ -1,14 +1,17 @@
 """
-OnionGuard-X Backend Configuration
-Reads from environment variables / .env file.
+OnionGuard-X Backend Configuration & Logging
+Single file — reads from environment variables / .env file.
 """
 from __future__ import annotations
 
+import logging
+import sys
 from functools import lru_cache
 from typing import List
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+import structlog
 
 
 class Settings(BaseSettings):
@@ -21,26 +24,22 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ── Application ──────────────────────────────────────────────────────────
     APP_NAME: str = "OnionGuard-X"
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
-    # ── Server ───────────────────────────────────────────────────────────────
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000
     LOG_LEVEL: str = "INFO"
     SECRET_KEY: str = "changeme"
 
-    # ── CORS ─────────────────────────────────────────────────────────────────
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
 
-    # ── Database ─────────────────────────────────────────────────────────────
     DATABASE_URL: str = (
         "postgresql+asyncpg://onionguard:onionguard_secret_2024@localhost:5432/onionguard"
     )
@@ -75,3 +74,53 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return cached settings singleton."""
     return Settings()
+
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+
+def configure_logging() -> None:
+    """Configure structlog and stdlib logging for OnionGuard-X."""
+    settings = get_settings()
+    log_level = getattr(logging, settings.LOG_LEVEL, logging.INFO)
+
+    shared_processors: list[structlog.types.Processor] = [
+        structlog.contextvars.merge_contextvars,
+        structlog.stdlib.add_log_level,
+        structlog.stdlib.PositionalArgumentsFormatter(),
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.StackInfoRenderer(),
+    ]
+
+    if settings.is_development:
+        processors = shared_processors + [
+            structlog.dev.ConsoleRenderer(colors=True),
+        ]
+    else:
+        processors = shared_processors + [
+            structlog.processors.dict_tracebacks,
+            structlog.processors.JSONRenderer(),
+        ]
+
+    structlog.configure(
+        processors=processors,
+        wrapper_class=structlog.make_filtering_bound_logger(log_level),
+        context_class=dict,
+        logger_factory=structlog.PrintLoggerFactory(sys.stdout),
+        cache_logger_on_first_use=True,
+    )
+
+    logging.basicConfig(
+        format="%(message)s",
+        stream=sys.stdout,
+        level=log_level,
+    )
+
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+    logging.getLogger("sqlalchemy.engine").setLevel(
+        logging.DEBUG if settings.DEBUG else logging.WARNING
+    )
+
+
+def get_logger(name: str) -> structlog.BoundLogger:
+    """Get a named logger."""
+    return structlog.get_logger(name)
