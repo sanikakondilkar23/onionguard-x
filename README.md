@@ -46,7 +46,7 @@ FastAPI Backend (port 8000)
 PostgreSQL (port 5432)
 ```
 
-Full architecture across 57 phases:
+Full architecture across 57 phases:       
 [docs/architecture.md](docs/architecture.md)
 
 ---
@@ -133,27 +133,6 @@ npm test
 
 ---
 
-## Build Phases
-
-| Phase | Module | Status |
-|-------|--------|--------|
-| 1 | Foundation (this) | ✅ Complete |
-| 2 | Database Schema | 🔜 Next |
-| 3 | Sensor Simulator | ⏳ Pending |
-| 4 | Hardware Abstraction | ⏳ Pending |
-| 5 | Physical Digital Twin | ⏳ Pending |
-| 6 | Batch Digital Twin | ⏳ Pending |
-| 7-8 | Data Validation + Sensor Reliability | ⏳ Pending |
-| 9-10 | Health Engine + ML Risk Model | ⏳ Pending |
-| 11-14 | XAI + Anomaly + Forecast + Vision | ⏳ Pending |
-| 15-19 | Market Engine + Fusion | ⏳ Pending |
-| 20-26 | Simulation + Economics + Decision | ⏳ Pending |
-| 27-35 | Actuators + Closed Loop + API + WS | ⏳ Pending |
-| 36-44 | Full Frontend Dashboard | ⏳ Pending |
-| 45-57 | Testing + Docs + Docker + Demo | ⏳ Pending |
-
----
-
 ## Transparency — Data Sources
 
 | Component | Type |
@@ -175,4 +154,4 @@ MIT
 
 ---
 
-*Built for Smart India Hackathon · College Portfolio · Technical Demonstration*
+*Technical Demonstration*
