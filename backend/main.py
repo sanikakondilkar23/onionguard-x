@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from typing import Optional, Any
 
 from routes import health_router, system_router, stock_router
+from routes.auth import auth_router
 from database.session import init_db
 from hardware import hardware
 from simulation import sim_engine
@@ -45,10 +46,12 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(system_router)
 app.include_router(stock_router)
+app.include_router(auth_router)
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(system_router, prefix="/api/v1")
 app.include_router(stock_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
 
 
 # ── ESP32 & STORAGE DECISION INTELLIGENCE ENDPOINTS ──────────────────────────

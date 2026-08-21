@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useRevealOnScroll, useParallax } from "../../../hooks/useLandingMotion";
+import { useParallax } from "../../../hooks/useLandingMotion";
 import { Badge, Button } from "../../watermelon";
 import {
   IconOnion,
@@ -34,7 +34,6 @@ const STEPS = [
 
 export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
   const heroBgRef = useParallax(0.22, 1.06);
-  useRevealOnScroll();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -115,7 +114,7 @@ export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
                 Smarter Onion Storage
               </h2>
               <p className="text-[17px] leading-relaxed text-charcoal-600 mt-6 max-w-lg">
-                OnionGuard-X watches temperature, humidity, and airflow across every zone of your facility.
+                OnionGuard-X watches temperature, humidity, and airflow across every room of your facility.
                 When conditions drift, ventilation adjusts automatically.
                 You hear about risks before spoilage starts — not after.
               </p>
@@ -132,7 +131,7 @@ export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
               </div>
               <div className="absolute -bottom-5 left-6 sm:left-10 bg-white rounded-2xl shadow-lift border border-cream-200 px-5 py-3.5 flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-success-500 animate-pulse" aria-hidden />
-                <span className="text-[14px] font-bold text-charcoal-800">All zones monitored live</span>
+                <span className="text-[14px] font-bold text-charcoal-800">All rooms monitored live</span>
               </div>
             </div>
         </div>
@@ -155,7 +154,7 @@ export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
                 <div
                   key={p.title}
                   className="reveal rounded-2xl border border-cream-300/80 bg-cream-50 p-7 hover:bg-white hover:shadow-card hover:-translate-y-1 transition-all duration-200"
-                  style={{ transitionDelay: `${i * 90}ms` }}
+                  style={{ animationDelay: `${i * 90}ms` }}
                 >
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${p.tint}`}>
                     <Icon width={23} height={23} />
@@ -190,7 +189,7 @@ export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
                 )}
                 <div
                   className="reveal flex items-center gap-5 bg-white rounded-2xl border border-cream-300/80 shadow-card p-5 sm:p-6"
-                  style={{ transitionDelay: `${i * 60}ms` }}
+                  style={{ animationDelay: `${i * 60}ms` }}
                 >
                   <div className="shrink-0 w-[52px] h-[52px] rounded-2xl bg-forest-700 text-cream-50 flex items-center justify-center">
                     <Icon width={24} height={24} />
@@ -218,7 +217,7 @@ export default function LandingPage({ onLogin, onSignUp }: LandingPageProps) {
               Inside the facility
             </h2>
             <p className="text-cream-100/60 text-[17px] mt-4">
-              Six chambers, constant airflow, sensors on watch.
+              Six rooms, constant airflow, sensors on watch.
             </p>
           </div>
 

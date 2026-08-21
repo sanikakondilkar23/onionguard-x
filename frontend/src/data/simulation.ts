@@ -78,10 +78,18 @@ export interface HardwareStatus {
   };
 }
 
+export function warehouseForZone(zoneId: string): string {
+  return ["ZONE-A", "ZONE-B", "ZONE-C"].includes(zoneId) ? "Warehouse 1" : "Warehouse 2";
+}
+
+export function roomLabel(zoneId: string): string {
+  return `Room ${zoneId.replace("ZONE-", "")}`;
+}
+
 export const DEFAULT_ZONES: ZoneData[] = [
   {
     id: "ZONE-A",
-    name: "Zone A — Primary Storage",
+    name: "Room A — Primary Storage",
     risk_pct: 18,
     status: "Healthy",
     temperature_c: 24.2,
@@ -103,7 +111,7 @@ export const DEFAULT_ZONES: ZoneData[] = [
   },
   {
     id: "ZONE-B",
-    name: "Zone B — Central Storage",
+    name: "Room B — Central Storage",
     risk_pct: 22,
     status: "Healthy",
     temperature_c: 25.1,
@@ -125,7 +133,7 @@ export const DEFAULT_ZONES: ZoneData[] = [
   },
   {
     id: "ZONE-C",
-    name: "Zone C — South Rack",
+    name: "Room C — South Rack",
     risk_pct: 61,
     status: "Warning",
     temperature_c: 27.8,
@@ -147,7 +155,7 @@ export const DEFAULT_ZONES: ZoneData[] = [
   },
   {
     id: "ZONE-D",
-    name: "Zone D — East Corner (Physical Node)",
+    name: "Room D — East Corner",
     risk_pct: 87,
     status: "Critical",
     temperature_c: 29.1,
@@ -169,7 +177,7 @@ export const DEFAULT_ZONES: ZoneData[] = [
   },
   {
     id: "ZONE-E",
-    name: "Zone E — West Buffer",
+    name: "Room E — West Buffer",
     risk_pct: 15,
     status: "Healthy",
     temperature_c: 23.9,
@@ -191,7 +199,7 @@ export const DEFAULT_ZONES: ZoneData[] = [
   },
   {
     id: "ZONE-F",
-    name: "Zone F — Overflow Bay",
+    name: "Room F — Overflow Bay",
     risk_pct: 39,
     status: "Monitoring",
     temperature_c: 26.3,
@@ -222,9 +230,9 @@ export const DEFAULT_OVERVIEW: SystemOverview = {
   overall_spoilage_risk_pct: 48,
   risk_trajectory: "INCREASING",
   estimated_shelf_life_days: 31,
-  priority_alert: "ZONE D PREDICTED TO BECOME CRITICAL",
+  priority_alert: "ROOM D APPROACHING CRITICAL CONDITIONS",
   ai_recommendation: {
-    action: "INCREASE VENTILATION IN ZONE D",
+    action: "INCREASE VENTILATION IN ROOM D",
     expected_risk_reduction: "87% → 29%",
     target_zone: "ZONE-D"
   },
@@ -241,12 +249,12 @@ export const DEFAULT_OVERVIEW: SystemOverview = {
 export const DEFAULT_HARDWARE: HardwareStatus = {
   mode: "HYBRID",
   esp32: {
-    status: "SIMULATED",
+    status: "OFFLINE",
     connected: false,
     chip: "ESP32-WROOM-32 (32-bit Dual Core, Wi-Fi/BT)",
     firmware: "v2.1.0-esp32-ogx",
     protocol: "Wi-Fi 802.11 b/g/n / HTTP REST API",
-    ip_address: "192.168.1.105 (Simulated Bridge)",
+    ip_address: "192.168.1.105",
     last_seen_seconds_ago: 0.8,
     target_physical_zone: "ZONE-D"
   },

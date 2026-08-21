@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     SECRET_KEY: str = "changeme"
 
+    # Authentication
+    GOOGLE_CLIENT_ID: str = ""
+    ADMIN_EMAILS: str = ""  # Comma-separated list of emails that get ADMIN role
+
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     @property

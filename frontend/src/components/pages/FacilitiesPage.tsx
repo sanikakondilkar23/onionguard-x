@@ -4,6 +4,7 @@ import { getAlertLevel, AlertLevel } from "../../data/alerting";
 import {
   Badge,
   BadgeTone,
+  Button,
   Card,
   CardBody,
   CardHeader,
@@ -18,16 +19,26 @@ interface FacilitiesPageProps {
   onNavigatePage: (page: any) => void;
 }
 
-type Chamber = { id: string; name: string; zoneIds: string[] };
-type Warehouse = { id: string; name: string; chambers: Chamber[] };
+type Room = { id: string; name: string; zoneId: string };
+type Warehouse = { id: string; name: string; rooms: Room[] };
 
-const FACILITIES: Warehouse[] = [
+const WAREHOUSES: Warehouse[] = [
   {
-    id: "WH-01",
-    name: "Warehouse 01",
-    chambers: [
-      { id: "CH-A", name: "Chamber A", zoneIds: ["ZONE-A", "ZONE-B", "ZONE-C"] },
-      { id: "CH-B", name: "Chamber B", zoneIds: ["ZONE-D", "ZONE-E", "ZONE-F"] },
+    id: "WH-1",
+    name: "Warehouse 1",
+    rooms: [
+      { id: "W1-R1", name: "Room 1", zoneId: "ZONE-A" },
+      { id: "W1-R2", name: "Room 2", zoneId: "ZONE-B" },
+      { id: "W1-R3", name: "Room 3", zoneId: "ZONE-C" },
+    ],
+  },
+  {
+    id: "WH-2",
+    name: "Warehouse 2",
+    rooms: [
+      { id: "W2-R1", name: "Room 1", zoneId: "ZONE-D" },
+      { id: "W2-R2", name: "Room 2", zoneId: "ZONE-E" },
+      { id: "W2-R3", name: "Room 3", zoneId: "ZONE-F" },
     ],
   },
 ];
@@ -47,7 +58,7 @@ function levelLabel(level: AlertLevel) {
 }
 
 export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: FacilitiesPageProps) {
-  const [selectedChamber, setSelectedChamber] = useState<string>("CH-A");
+  const [selectedZoneId, setSelectedZoneId] = useState<string>("ZONE-A");
 
   const zoneMap = useMemo(() => {
     const m = new Map<string, ZoneData>();
@@ -55,26 +66,27 @@ export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: 
     return m;
   }, [zones]);
 
-  const chamberStats = useMemo(() => {
-    return FACILITIES[0].chambers.map((ch) => {
-      const chZones = ch.zoneIds.map((id) => zoneMap.get(id)).filter(Boolean) as ZoneData[];
-      const avgRisk = chZones.length ? chZones.reduce((s, z) => s + z.risk_pct, 0) / chZones.length : 0;
-      const totalStock = chZones.reduce((s, z) => s + z.stock_kg, 0);
-      return { ...ch, avgRisk, totalStock, level: getAlertLevel(avgRisk), zones: chZones };
-    });
+  const rooms = useMemo(() => {
+    return WAREHOUSES.flatMap((w) =>
+      w.rooms.map((r) => {
+        const z = zoneMap.get(r.zoneId);
+        const risk = z?.risk_pct ?? 0;
+        return { ...r, warehouse: w.name, zone: z, risk, level: getAlertLevel(risk) };
+      })
+    ).filter((r) => r.zone);
   }, [zoneMap]);
 
-  const active = chamberStats.find((c) => c.id === selectedChamber) || chamberStats[0];
-  const worst = chamberStats.reduce((w, c) => (c.avgRisk > w.avgRisk ? c : w), chamberStats[0]);
+  const active = rooms.find((r) => r.zoneId === selectedZoneId) || rooms[0];
+  const worst = rooms.reduce((w, r) => (r.risk > w.risk ? r : w), rooms[0]);
   const totalStock = zones.reduce((s, z) => s + z.stock_kg, 0);
 
   return (
     <div className="space-y-9 pb-10 animate-fade-in">
       <PageIntro
-        eyebrow="Facilities & chambers"
+        eyebrow="Storage locations"
         meta={<Badge tone="neutral">{totalStock.toLocaleString()} kg stored</Badge>}
-        title="Organized by warehouse and chamber"
-        lede="A management layer above the six-zone layout — compare chambers, spot the weakest one, and jump straight into its zones."
+        title="Organized by warehouse and room"
+        lede="A management layer above the six-room layout — compare rooms, spot the weakest one, and jump straight into it on the storage map."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -85,27 +97,36 @@ export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: 
                 <CardTitle className="!text-lg">Facility tree</CardTitle>
               </div>
             </CardHeader>
-            <CardBody className="!pt-0">
-              <div className="font-bold text-[15px] text-charcoal-900 mb-2.5">{FACILITIES[0].name}</div>
-              <div className="pl-4 border-l-2 border-cream-300 space-y-1.5">
-                {chamberStats.map((ch) => (
-                  <button
-                    key={ch.id}
-                    onClick={() => setSelectedChamber(ch.id)}
-                    aria-pressed={ch.id === selectedChamber}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-[14px] font-semibold transition-colors ${
-                      ch.id === selectedChamber
-                        ? "bg-forest-50 text-forest-800"
-                        : "text-charcoal-500 hover:text-charcoal-900 hover:bg-cream-100"
-                    }`}
-                  >
-                    {ch.name}
-                    <span className="ml-1.5 text-[12px] font-medium text-charcoal-400">
-                      avg {ch.avgRisk.toFixed(0)}%
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <CardBody className="!pt-0 space-y-4">
+              {WAREHOUSES.map((w) => (
+                <div key={w.id}>
+                  <div className="font-bold text-[15px] text-charcoal-900 mb-2.5">{w.name}</div>
+                  <div className="pl-4 border-l-2 border-cream-300 space-y-1.5">
+                    {w.rooms.map((r) => {
+                      const room = rooms.find((x) => x.zoneId === r.zoneId);
+                      if (!room) return null;
+                      const isSelected = r.zoneId === selectedZoneId;
+                      return (
+                        <button
+                          key={r.id}
+                          onClick={() => setSelectedZoneId(r.zoneId)}
+                          aria-pressed={isSelected}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-[14px] font-semibold transition-colors ${
+                            isSelected
+                              ? "bg-forest-50 text-forest-800"
+                              : "text-charcoal-500 hover:text-charcoal-900 hover:bg-cream-100"
+                          }`}
+                        >
+                          {r.name}
+                          <span className="ml-1.5 text-[12px] font-medium text-charcoal-400">
+                            {room.risk.toFixed(0)}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </CardBody>
           </Card>
 
@@ -113,10 +134,8 @@ export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: 
             <p className="text-[12px] font-bold uppercase tracking-wider text-critical-700/80 mb-1.5">
               Needs attention
             </p>
-            <div className="font-display font-semibold text-xl text-charcoal-900">{worst.name}</div>
-            <div className="text-[14px] text-charcoal-600 mt-1">
-              average risk{" "}
-              <span className="font-bold text-critical-600 tabular-nums">{worst.avgRisk.toFixed(0)}%</span>
+            <div className="font-display font-semibold text-xl text-charcoal-900">
+              {worst.warehouse} · {worst.name}
             </div>
             <div className="mt-2.5">
               <Badge tone={levelTone[worst.level]} dot pulse={worst.level === "CRITICAL"}>
@@ -130,39 +149,45 @@ export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: 
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Compare chambers</CardTitle>
-                <CardSubtitle>Average risk and stock per chamber.</CardSubtitle>
+                <CardTitle>
+                  {active.warehouse} · {active.name}
+                </CardTitle>
+                <CardSubtitle>Live conditions for the selected room.</CardSubtitle>
               </div>
+              <Badge tone={levelTone[active.level]}>{levelLabel(active.level)}</Badge>
             </CardHeader>
             <CardBody>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {chamberStats.map((ch) => (
-                  <button
-                    key={ch.id}
-                    onClick={() => setSelectedChamber(ch.id)}
-                    aria-pressed={ch.id === selectedChamber}
-                    className={`p-5 rounded-2xl border text-left transition-all duration-150 ${
-                      ch.id === selectedChamber
-                        ? "border-forest-600 ring-4 ring-forest-600/10 bg-white shadow-card"
-                        : "border-cream-300 bg-cream-50 hover:border-forest-300 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-bold text-[16px] text-charcoal-900">{ch.name}</span>
-                      <Badge tone={levelTone[ch.level]}>{levelLabel(ch.level)}</Badge>
-                    </div>
-                    <dl className="space-y-1 text-[14px]">
-                      <div className="flex justify-between">
-                        <dt className="text-charcoal-500">Average risk</dt>
-                        <dd className="font-semibold tabular-nums">{ch.avgRisk.toFixed(0)}%</dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-charcoal-500">Stock</dt>
-                        <dd className="font-semibold tabular-nums">{ch.totalStock.toLocaleString()} kg</dd>
-                      </div>
-                    </dl>
-                  </button>
-                ))}
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[14px]">
+                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
+                  <dt className="text-charcoal-500">Condition</dt>
+                  <dd className="font-display font-semibold text-lg tabular-nums mt-0.5">{active.zone!.risk_pct}%</dd>
+                </div>
+                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
+                  <dt className="text-charcoal-500">Temperature</dt>
+                  <dd className="font-display font-semibold text-lg tabular-nums mt-0.5">{active.zone!.temperature_c}°C</dd>
+                </div>
+                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
+                  <dt className="text-charcoal-500">Humidity</dt>
+                  <dd className="font-display font-semibold text-lg tabular-nums mt-0.5">{active.zone!.humidity_pct}%</dd>
+                </div>
+                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
+                  <dt className="text-charcoal-500">Stock</dt>
+                  <dd className="font-display font-semibold text-lg tabular-nums mt-0.5">
+                    {active.zone!.stock_kg.toLocaleString()} kg
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-5">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    onSelectZone(active.zoneId);
+                    onNavigatePage("digital_twin");
+                  }}
+                >
+                  Open in storage map
+                </Button>
               </div>
             </CardBody>
           </Card>
@@ -170,53 +195,64 @@ export default function FacilitiesPage({ zones, onSelectZone, onNavigatePage }: 
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Zones in {active.name}</CardTitle>
-                <CardSubtitle>Click a zone to open it in the storage layout.</CardSubtitle>
+                <CardTitle>Compare rooms</CardTitle>
+                <CardSubtitle>Condition index and stock for every room.</CardSubtitle>
               </div>
-              <Badge tone="neutral">{active.zones.length} zones</Badge>
+              <Badge tone="neutral">{rooms.length} rooms</Badge>
             </CardHeader>
             <CardBody>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {active.zones.map((z) => {
-                  const lvl = getAlertLevel(z.risk_pct);
-                  return (
-                    <button
-                      key={z.id}
-                      onClick={() => {
-                        onSelectZone(z.id);
-                        onNavigatePage("digital_twin");
-                      }}
-                      className={`group text-left p-5 rounded-2xl border bg-white transition-all duration-150 hover:shadow-card ${
-                        lvl === "CRITICAL"
-                          ? "border-critical-200 hover:border-critical-500"
-                          : lvl === "AT_RISK" || lvl === "WARNING"
-                          ? "border-warning-100 hover:border-warning-500"
-                          : "border-cream-300 hover:border-forest-400"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="font-display font-semibold text-lg text-charcoal-900 group-hover:text-forest-700 transition-colors">
-                          {z.id}
-                        </span>
-                        <Badge tone={levelTone[lvl]}>{levelLabel(lvl)}</Badge>
-                      </div>
-                      <dl className="space-y-1.5 text-[14px]">
-                        <div className="flex justify-between">
-                          <dt className="text-charcoal-500">Risk</dt>
-                          <dd className="font-semibold tabular-nums">{z.risk_pct}%</dd>
-                        </div>
-                        <div className="flex justify-between">
-                          <dt className="text-charcoal-500">Stock</dt>
-                          <dd className="font-semibold tabular-nums">{z.stock_kg.toLocaleString()} kg</dd>
-                        </div>
-                        <div className="flex justify-between">
-                          <dt className="text-charcoal-500">Temp</dt>
-                          <dd className="font-semibold tabular-nums">{z.temperature_c}°C</dd>
-                        </div>
-                      </dl>
-                    </button>
-                  );
-                })}
+              <div className="space-y-6">
+                {WAREHOUSES.map((w) => (
+                  <div key={w.id}>
+                    <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-400 mb-3">{w.name}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {w.rooms.map((r) => {
+                        const room = rooms.find((x) => x.zoneId === r.zoneId);
+                        if (!room) return null;
+                        const z = room.zone!;
+                        const lvl = getAlertLevel(z.risk_pct);
+                        return (
+                          <button
+                            key={r.id}
+                            onClick={() => {
+                              setSelectedZoneId(r.zoneId);
+                              onSelectZone(r.zoneId);
+                              onNavigatePage("digital_twin");
+                            }}
+                            className={`group text-left p-5 rounded-2xl border bg-white transition-all duration-150 hover:shadow-card ${
+                              lvl === "CRITICAL"
+                                ? "border-critical-200 hover:border-critical-500"
+                                : lvl === "AT_RISK" || lvl === "WARNING"
+                                ? "border-warning-100 hover:border-warning-500"
+                                : "border-cream-300 hover:border-forest-400"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="font-display font-semibold text-lg text-charcoal-900 group-hover:text-forest-700 transition-colors">
+                                {r.name}
+                              </span>
+                              <Badge tone={levelTone[lvl]}>{levelLabel(lvl)}</Badge>
+                            </div>
+                            <dl className="space-y-1.5 text-[14px]">
+                              <div className="flex justify-between">
+                                <dt className="text-charcoal-500">Condition</dt>
+                                <dd className="font-semibold tabular-nums">{z.risk_pct}%</dd>
+                              </div>
+                              <div className="flex justify-between">
+                                <dt className="text-charcoal-500">Stock</dt>
+                                <dd className="font-semibold tabular-nums">{z.stock_kg.toLocaleString()} kg</dd>
+                              </div>
+                              <div className="flex justify-between">
+                                <dt className="text-charcoal-500">Temp</dt>
+                                <dd className="font-semibold tabular-nums">{z.temperature_c}°C</dd>
+                              </div>
+                            </dl>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </CardBody>
           </Card>

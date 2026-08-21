@@ -67,35 +67,76 @@
   }
 }
 
-/* ── Landing scroll experience ─────────────────────────────────────────── */
+/* ── Entrance motion ─────────────────────────────────────────────────────
+   Self-completing animations: content is ALWAYS visible once the animation
+   finishes, even if JavaScript never runs. Never gate visibility on JS. */
 
 @layer components {
   .reveal {
-    opacity: 0;
-    transform: translateY(30px);
-    transition:
-      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity, transform;
+    animation: reveal-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .reveal-left {
-    transform: translateX(-36px);
+    animation-name: reveal-in-left;
   }
   .reveal-right {
-    transform: translateX(36px);
+    animation-name: reveal-in-right;
   }
   .reveal-scale {
-    transform: scale(0.955);
+    animation-name: reveal-in-scale;
   }
   .reveal-grow {
-    transform: scaleY(0);
+    animation-name: reveal-in-grow;
     transform-origin: top;
   }
-  .reveal.is-visible {
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
     opacity: 1;
     transform: none;
   }
-  .reveal-grow.is-visible {
+}
+@keyframes reveal-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal-in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal-in-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
     transform: scaleY(1);
   }
 }
@@ -106,9 +147,9 @@
   .reveal-right,
   .reveal-scale,
   .reveal-grow {
+    animation: none !important;
     opacity: 1 !important;
     transform: none !important;
-    transition: none !important;
   }
 }
 

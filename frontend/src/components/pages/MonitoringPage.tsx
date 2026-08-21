@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { NavPage } from "../Sidebar";
 import { ZoneData } from "../../data/simulation";
 import { riskValueClass } from "../../data/risk";
 import { RANGES, RangeId, genSeries, genFanActivity, gasBase, gasLabel } from "../../data/history";
@@ -21,12 +22,10 @@ interface MonitoringPageProps {
   zones: ZoneData[];
   selectedZoneId: string;
   onSelectZone: (zoneId: string) => void;
-  onNavigatePage: (page: any) => void;
+  onNavigatePage: (page: NavPage) => void;
 }
 
-function isPhysicalNodeLabel(zone: ZoneData) {
-  return zone.id === "ZONE-D" ? "Live ESP32 node reading" : "Modeled reading";
-}
+const liveNote = "Live reading";
 
 export default function MonitoringPage({
   zones,
@@ -72,7 +71,7 @@ export default function MonitoringPage({
       color: "#bb4a2f",
       deltaVal: `${delta(tempSeries) >= 0 ? "+" : ""}${delta(tempSeries).toFixed(1)}°C`,
       deltaUp: delta(tempSeries) >= 0,
-      note: isPhysicalNodeLabel(activeZone),
+      note: liveNote,
     },
     {
       label: "Humidity",
@@ -83,7 +82,7 @@ export default function MonitoringPage({
       color: "#48835f",
       deltaVal: `${delta(humSeries) >= 0 ? "+" : ""}${Math.round(delta(humSeries))}%`,
       deltaUp: delta(humSeries) >= 0,
-      note: isPhysicalNodeLabel(activeZone),
+      note: liveNote,
     },
     {
       label: "Gas Level",
@@ -114,8 +113,8 @@ export default function MonitoringPage({
       <PageIntro
         eyebrow="Live monitoring"
         meta={<StatusDot tone="success" pulse />}
-        title="Sensor readings, chamber by chamber"
-        lede="Environmental telemetry from the facility bridge. Chamber D reports from a physical node; other chambers are modeled. Historical traces are simulated for demonstration — live readings are point-in-time."
+        title="Sensor readings, room by room"
+        lede="Environmental telemetry from across the facility. Historical traces are sample data for demonstration — live readings are point-in-time."
         actions={
           <Tabs
             value={range}
@@ -132,11 +131,11 @@ export default function MonitoringPage({
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-charcoal-500 mr-1">Chamber</span>
+        <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-charcoal-500 mr-1">Room</span>
         <Tabs
           value={activeZone.id}
           onChange={(id) => onSelectZone(id)}
-          items={zones.map((z) => ({ id: z.id, label: z.id.replace("ZONE-", "Ch. ") }))}
+          items={zones.map((z) => ({ id: z.id, label: z.id.replace("ZONE-", "") }))}
         />
         <Badge
           tone={activeZone.risk_pct >= 70 ? "critical" : activeZone.risk_pct >= 40 ? "warning" : "success"}
@@ -234,8 +233,8 @@ export default function MonitoringPage({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Gas level index</CardTitle>
-              <CardSubtitle>Modeled from humidity, moisture &amp; airflow</CardSubtitle>
+                <CardTitle>Gas level index</CardTitle>
+                <CardSubtitle>Estimated from humidity, moisture &amp; airflow</CardSubtitle>
             </div>
             <Badge tone="gold">Sample data</Badge>
           </CardHeader>
@@ -286,8 +285,7 @@ export default function MonitoringPage({
               <span>{cfg.labels[2]}</span>
             </div>
             <p className="text-[12px] text-charcoal-400 mt-3">
-              Simulated duty pattern for demonstration. The physical relay fan is single-speed — only ON/OFF state is
-              reported.
+              Sample duty pattern for demonstration. The relay fan is single-speed — only ON/OFF state is reported.
             </p>
           </CardBody>
         </Card>

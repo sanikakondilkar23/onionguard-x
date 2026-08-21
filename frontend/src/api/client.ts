@@ -86,6 +86,11 @@ export interface StockItem {
   total_tons: number
   status: string
   created_at: string
+  /** Frontend-only enrichment (backend does not persist these yet). */
+  onion_type?: string | null
+  zone_id?: string | null
+  /** false when the record only exists locally because the backend was unreachable. */
+  synced?: boolean
 }
 
 export interface CreateStockPayload {
@@ -93,37 +98,8 @@ export interface CreateStockPayload {
   bags: number
   weight_per_bag_kg: number
   lot_id?: string
-}
-
-export interface PredictionResponse {
-  zone_id: string
-  current_risk_pct: number
-  predictions: {
-    plus_6h: number
-    plus_12h: number
-    plus_24h: number
-  }
-  explainable_risk_factors: {
-    factor: string
-    contribution_pct: number
-    level: string
-  }[]
-}
-
-export interface WhatIfScenario {
-  id: string
-  name: string
-  predicted_risk_pct: number
-  impact: string
-  optimal?: boolean
-}
-
-export interface WhatIfResponse {
-  zone_id: string
-  current_risk: number
-  scenarios: WhatIfScenario[]
-  optimal_recommendation: string
-  reason: string
+  onion_type?: string
+  zone_id?: string
 }
 
 export interface InterventionResponse {
@@ -162,15 +138,12 @@ export const api = {
     getStatus: () => apiClient.get<SystemOverview>('/api/status').then((r) => r.data),
     getZones: () => apiClient.get<ZoneData[]>('/api/zones').then((r) => r.data),
     getZoneDetail: (zoneId: string) => apiClient.get<ZoneData>(`/api/zones/${zoneId}`).then((r) => r.data),
-    getPrediction: (zoneId: string) => apiClient.get<PredictionResponse>(`/api/prediction/${zoneId}`).then((r) => r.data),
-    getWhatIf: (zoneId: string) => apiClient.get<WhatIfResponse>(`/api/whatif/${zoneId}`).then((r) => r.data),
     controlFan: (state: "ON" | "OFF", zoneId = "ZONE-D") =>
       apiClient.post('/api/control/fan', { state, zone_id: zoneId }).then((r) => r.data),
     controlVent: (state: "OPEN" | "CLOSED", zoneId = "ZONE-D") =>
       apiClient.post('/api/control/vent', { state, zone_id: zoneId }).then((r) => r.data),
     runIntervention: (action = "FAN_VENT", zoneId = "ZONE-D") =>
       apiClient.post<InterventionResponse>('/api/simulation/intervention', { action, zone_id: zoneId }).then((r) => r.data),
-    triggerProblem: () => apiClient.post('/api/simulation/problem').then((r) => r.data),
     getHardwareStatus: () => apiClient.get<HardwareStatus>('/api/hardware/status').then((r) => r.data),
   }
 }

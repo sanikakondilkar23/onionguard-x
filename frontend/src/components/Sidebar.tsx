@@ -1,17 +1,10 @@
-import { HardwareStatus } from "../data/simulation";
-import { UserRole } from "./pages/LoginPage";
-import { Badge, StatusDot } from "./watermelon";
+import type { UserRole } from "../auth/types";
 import {
   IconGauge,
   IconLayout,
-  IconTrend,
-  IconShuffle,
   IconFan,
-  IconBell,
   IconBox,
   IconWarehouse,
-  IconChart,
-  IconCoins,
   IconOnion,
   IconBolt,
 } from "./icons";
@@ -20,14 +13,9 @@ export type NavPage =
   | "overview"
   | "digital_twin"
   | "monitoring"
-  | "prediction"
-  | "what_if"
   | "control"
-  | "analytics"
   | "stock"
-  | "alerts"
-  | "facilities"
-  | "financials";
+  | "facilities";
 
 interface NavItem {
   id: NavPage;
@@ -44,23 +32,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { id: "digital_twin", label: "Storage Map", icon: IconLayout, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
       { id: "monitoring", label: "Live Monitoring", icon: IconBolt, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
       { id: "facilities", label: "Storage", icon: IconWarehouse, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-      { id: "prediction", label: "Spoilage Risk", icon: IconTrend, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-      { id: "what_if", label: "Scenario Simulator", icon: IconShuffle, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
     ],
   },
   {
     title: "Operate",
     items: [
       { id: "control", label: "Ventilation", icon: IconFan, roles: ["ADMIN", "OPERATOR"] },
-      { id: "alerts", label: "Alerts", icon: IconBell, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
     ],
   },
   {
     title: "Manage",
     items: [
       { id: "stock", label: "Batch Tracking", icon: IconBox, roles: ["ADMIN", "STORAGE_MANAGER"] },
-      { id: "analytics", label: "Analytics", icon: IconChart, roles: ["ADMIN", "STORAGE_MANAGER", "VIEWER"] },
-      { id: "financials", label: "ROI & Savings", icon: IconCoins, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
     ],
   },
 ];
@@ -68,11 +51,10 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 interface SidebarProps {
   activePage: NavPage;
   setActivePage: (page: NavPage) => void;
-  hardware: HardwareStatus;
   role: UserRole;
 }
 
-export default function Sidebar({ activePage, setActivePage, hardware, role }: SidebarProps) {
+export default function Sidebar({ activePage, setActivePage, role }: SidebarProps) {
   return (
     <aside className="w-72 bg-forest-950 bg-grain text-cream-100 flex flex-col justify-between shrink-0 h-screen sticky top-0 z-30 select-none">
       <div>
@@ -133,31 +115,23 @@ export default function Sidebar({ activePage, setActivePage, hardware, role }: S
         <div className="rounded-2xl bg-forest-900/80 border border-forest-800 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-100/40">
-              Sensor Network
+              Facility
             </span>
-            <Badge tone="gold">{hardware.mode}</Badge>
           </div>
 
           <div className="space-y-2 pt-1 border-t border-forest-800 text-[13px]">
             <div className="flex justify-between">
-              <span className="text-cream-100/45">Field node</span>
-              <span className={`font-semibold ${hardware.esp32.connected ? "text-success-500" : "text-warning-500"}`}>
-                {hardware.esp32.status}
-              </span>
+              <span className="text-cream-100/45">Warehouses</span>
+              <span className="text-cream-100 font-semibold">2</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-cream-100/45">Node zone</span>
-              <span className="text-cream-100 font-semibold">{hardware.esp32.target_physical_zone}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-cream-100/45">Zones covered</span>
+              <span className="text-cream-100/45">Rooms covered</span>
               <span className="text-cream-100 font-semibold">6 (A–F)</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-[12px] text-cream-100/40 pt-1">
-            <StatusDot tone="success" pulse />
-            <span>Wi-Fi · HTTP telemetry</span>
+            <span>Continuous environmental monitoring</span>
           </div>
         </div>
       </div>

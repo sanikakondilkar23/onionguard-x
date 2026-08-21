@@ -1,215 +1,176 @@
 import { useState } from "react";
-import { Button } from "../watermelon";
-import { IconBox, IconEye, IconOnion, IconSettings, IconShield } from "../icons";
-
-export type UserRole = "ADMIN" | "STORAGE_MANAGER" | "OPERATOR" | "VIEWER";
+import { useAuth } from "../../auth/useAuth";
+import type { UserRole } from "../../auth/types";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  Field,
+  Input,
+} from "../watermelon";
+import { IconOnion } from "../icons";
 
 interface LoginPageProps {
-  onLogin: (role: UserRole) => void;
-  onBackToLanding?: () => void;
-  onGoToSignup?: () => void;
+  onGoToSignup: () => void;
+  onBackToLanding: () => void;
 }
 
-const roles: { id: UserRole; label: string; icon: typeof IconShield; desc: string; tag: string }[] = [
-  {
-    id: "ADMIN",
-    label: "Administrator",
-    icon: IconShield,
-    desc: "Full access to every module, setting, and control.",
-    tag: "Full access",
-  },
-  {
-    id: "STORAGE_MANAGER",
-    label: "Storage Manager",
-    icon: IconBox,
-    desc: "Stock intake, analytics, reports, and alerts.",
-    tag: "Operations",
-  },
-  {
-    id: "OPERATOR",
-    label: "Operator",
-    icon: IconSettings,
-    desc: "Live monitoring, fan & ventilation controls, alerts.",
-    tag: "Controls",
-  },
-  {
-    id: "VIEWER",
-    label: "Viewer",
-    icon: IconEye,
-    desc: "Read-only access to dashboards and reports.",
-    tag: "Read only",
-  },
+const DEMO_ROLES: { id: UserRole; label: string; desc: string }[] = [
+  { id: "ADMIN", label: "Administrator", desc: "Full access to all features" },
+  { id: "STORAGE_MANAGER", label: "Store Manager", desc: "Batch tracking and operational features" },
+  { id: "OPERATOR", label: "Operator", desc: "Ventilation and monitoring controls" },
+  { id: "VIEWER", label: "Viewer", desc: "Read-only monitoring access" },
 ];
 
-export default function LoginPage({ onLogin, onBackToLanding, onGoToSignup }: LoginPageProps) {
-  const [selected, setSelected] = useState<UserRole>("VIEWER");
-  const [entering, setEntering] = useState(false);
+export default function LoginPage({ onGoToSignup, onBackToLanding }: LoginPageProps) {
+  const { login, demoLogin, isLoading, backendOnline } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
 
-  const handleLogin = () => {
-    setEntering(true);
-    setTimeout(() => onLogin(selected), 400);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+    } catch (err: any) {
+      setError(err.message || "Login failed. Check your credentials and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
-      <section className="relative bg-forest-950 bg-grain text-cream-100 hidden lg:flex flex-col justify-between p-14 overflow-hidden">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gold-400 text-forest-950 flex items-center justify-center shadow-pop">
-            <IconOnion width={26} height={26} strokeWidth={2} />
-          </div>
-          <div>
-            <div className="font-display font-semibold text-2xl leading-none tracking-tight">
-              OnionGuard<span className="text-gold-400">-X</span>
-            </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cream-100/50 mt-1.5">
-              Smart Onion Storage
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-xl">
-          <h1 className="font-display font-semibold text-hero text-cream-50 text-balance">
-            Store smarter.
-            <br />
-            <span className="text-gold-400">Lose less.</span>
-          </h1>
-          <p className="text-lg text-cream-100/70 leading-relaxed mt-7 max-w-md">
-            Environmental monitoring, spoilage risk forecasting, and intelligent
-            ventilation for post-harvest onion storage — across every zone of
-            your facility.
-          </p>
-
-          <dl className="grid grid-cols-3 gap-8 mt-14 max-w-md">
-            {[
-              { value: "6", label: "Monitored zones" },
-              { value: "24 h", label: "Risk horizon" },
-              { value: "56%", label: "Avg. risk reduction" },
-            ].map((s) => (
-              <div key={s.label}>
-                <dt className="sr-only">{s.label}</dt>
-                <dd className="font-display font-semibold text-4xl text-gold-400">{s.value}</dd>
-                <dd className="text-[13px] font-medium uppercase tracking-wider text-cream-100/45 mt-1.5">
-                  {s.label}
-                </dd>
+  if (showDemo) {
+    return (
+      <div className="min-h-screen bg-forest-950 bg-grain flex items-center justify-center px-4">
+        <div className="w-full max-w-md space-y-8">
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-gold-400 text-forest-950 flex items-center justify-center shadow-pop">
+                <IconOnion width={28} height={28} strokeWidth={2} />
               </div>
-            ))}
-          </dl>
-        </div>
-
-        <p className="text-[13px] text-cream-100/35">
-          Post-harvest storage intelligence for growers, traders, and warehouse operators.
-        </p>
-      </section>
-
-      <section className="bg-cream-100 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md animate-slide-up">
-          {onBackToLanding && (
-            <button
-              onClick={onBackToLanding}
-              className="inline-flex items-center gap-2 text-[14px] font-bold text-charcoal-500 hover:text-forest-700 transition-colors mb-8"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-              Back to home
-            </button>
-          )}
-
-          <div className="lg:hidden flex items-center gap-3 mb-10">
-            <div className="w-11 h-11 rounded-2xl bg-gold-400 text-forest-950 flex items-center justify-center shadow-pop">
-              <IconOnion width={24} height={24} strokeWidth={2} />
             </div>
-            <div className="font-display font-semibold text-2xl tracking-tight text-charcoal-950">
-              OnionGuard<span className="text-gold-600">-X</span>
-            </div>
+            <h1 className="font-display font-semibold text-[32px] text-cream-50 tracking-tight">Demo Mode</h1>
+            <p className="text-[15px] text-cream-100/60 mt-2">Select a role to explore the dashboard.</p>
           </div>
 
-          <h2 className="font-display font-semibold text-mega text-charcoal-950 tracking-tight">
-            Welcome back
-          </h2>
-          <p className="text-[17px] text-charcoal-500 mt-3">
-            Select your role to enter the facility dashboard.
-          </p>
+          <Alert tone="warning" title="Not secure — demo only">
+            Demo mode uses a local role with no real authentication. Data and actions are not persisted securely. Sign
+            in with a real account for production use.
+          </Alert>
 
-          <div className="space-y-3 mt-9">
-            {roles.map((r) => {
-              const active = selected === r.id;
-              const Icon = r.icon;
-              return (
+          <Card className="!bg-forest-900 !border-forest-800">
+            <CardBody className="space-y-3">
+              {DEMO_ROLES.map((r) => (
                 <button
                   key={r.id}
-                  onClick={() => setSelected(r.id)}
-                  aria-pressed={active}
-                  className={`w-full flex items-center gap-4 p-4 rounded-2xl border text-left transition-all duration-150 ${
-                    active
-                      ? "bg-white border-forest-600 ring-4 ring-forest-600/10 shadow-card"
-                      : "bg-white/60 border-cream-300 hover:border-cream-400 hover:bg-white"
-                  }`}
+                  onClick={() => demoLogin(r.id)}
+                  className="w-full text-left p-4 rounded-xl border border-forest-800 hover:border-gold-400 hover:bg-forest-800/50 transition-colors group"
                 >
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                      active ? "bg-forest-700 text-cream-50" : "bg-cream-200 text-charcoal-500"
-                    }`}
-                  >
-                    <Icon width={21} height={21} />
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[15px] text-cream-50 group-hover:text-gold-400 transition-colors">
+                      {r.label}
+                    </span>
+                    <Badge tone={r.id === "ADMIN" ? "gold" : r.id === "STORAGE_MANAGER" ? "info" : "success"}>
+                      {r.id.replace("_", " ")}
+                    </Badge>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5">
-                      <span className={`text-[16px] font-bold ${active ? "text-forest-800" : "text-charcoal-800"}`}>
-                        {r.label}
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                          active ? "bg-gold-100 text-gold-800" : "bg-cream-200 text-charcoal-500"
-                        }`}
-                      >
-                        {r.tag}
-                      </span>
-                    </div>
-                    <p className="text-[14px] text-charcoal-500 mt-0.5">{r.desc}</p>
-                  </div>
-                  <span
-                    aria-hidden
-                    className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center transition-colors ${
-                      active ? "border-forest-700 bg-forest-700" : "border-cream-400"
-                    }`}
-                  >
-                    {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                  </span>
+                  <p className="text-[13px] text-cream-100/50 mt-1">{r.desc}</p>
                 </button>
-              );
-            })}
+              ))}
+            </CardBody>
+          </Card>
+
+          <div className="text-center space-y-3">
+            <button onClick={() => setShowDemo(false)} className="text-[13px] font-semibold text-cream-100/50 hover:text-cream-100/80 transition-colors">
+              ← Back to sign in
+            </button>
+            <button onClick={onBackToLanding} className="block w-full text-[13px] font-semibold text-cream-100/35 hover:text-cream-100/60 transition-colors">
+              ← Back to landing
+            </button>
           </div>
-
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            loading={entering}
-            onClick={handleLogin}
-            disabled={entering}
-            className="mt-8 !py-4 !text-[17px]"
-          >
-            {entering ? "Entering…" : "Enter dashboard"}
-          </Button>
-
-          {onGoToSignup && (
-            <p className="text-[14px] text-charcoal-500 text-center mt-6">
-              New here?{" "}
-              <button
-                onClick={onGoToSignup}
-                className="font-bold text-forest-700 hover:text-forest-800 underline underline-offset-4 decoration-gold-400 transition-colors"
-              >
-                Create an account
-              </button>
-            </p>
-          )}
-
-          <p className="text-[13px] text-charcoal-400 text-center mt-5">
-            Demonstration environment — role selection only, no password required.
-          </p>
         </div>
-      </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-forest-950 bg-grain flex items-center justify-center px-4">
+      <div className="w-full max-w-md space-y-8">
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-12 h-12 rounded-2xl bg-gold-400 text-forest-950 flex items-center justify-center shadow-pop">
+              <IconOnion width={28} height={28} strokeWidth={2} />
+            </div>
+          </div>
+          <h1 className="font-display font-semibold text-[32px] text-cream-50 tracking-tight">Sign in to OnionGuard-X</h1>
+          <p className="text-[15px] text-cream-100/60 mt-2">Access your storage monitoring dashboard.</p>
+        </div>
+
+        <Card className="!bg-forest-900 !border-forest-800">
+          <CardBody className="space-y-5">
+            {error && <Alert tone="critical" title="Sign-in failed">{error}</Alert>}
+
+            {!backendOnline && (
+              <Alert tone="warning" title="Backend unreachable">
+                The authentication server is not responding. You can{" "}
+                <button onClick={() => setShowDemo(true)} className="font-bold underline">try demo mode</button>{" "}
+                or try again later.
+              </Alert>
+            )}
+
+            <button
+              type="button"
+              disabled={submitting || isLoading}
+              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-cream-50 text-charcoal-900 font-semibold text-[15px] py-3 px-4 rounded-xl border border-cream-200 transition-colors disabled:opacity-50"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+                <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
+                <path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.997 8.997 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+                <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+              </svg>
+              Continue with Google
+            </button>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-forest-800" /></div>
+              <div className="relative flex justify-center">
+                <span className="bg-forest-900 px-3 text-[12px] font-semibold text-cream-100/40 uppercase tracking-wider">or sign in with email</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Field label="Email" className="[&_label]:!text-cream-100/70">
+                <Input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className="!bg-forest-800 !border-forest-700 !text-cream-50 placeholder:text-cream-100/30" />
+              </Field>
+              <Field label="Password" className="[&_label]:!text-cream-100/70">
+                <Input type="password" placeholder="Minimum 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="current-password" className="!bg-forest-800 !border-forest-700 !text-cream-50 placeholder:text-cream-100/30" />
+              </Field>
+              <Button type="submit" variant="primary" fullWidth size="lg" loading={submitting} disabled={submitting || isLoading || !email.trim() || !password}>
+                Sign in
+              </Button>
+            </form>
+          </CardBody>
+        </Card>
+
+        <div className="text-center space-y-3">
+          <p className="text-[14px] text-cream-100/50">
+            Don't have an account?{" "}
+            <button onClick={onGoToSignup} className="font-bold text-gold-400 hover:text-gold-300 underline underline-offset-2">Create one</button>
+          </p>
+          <div className="space-y-1">
+            <button onClick={() => setShowDemo(true)} className="block w-full text-[13px] font-semibold text-gold-400/70 hover:text-gold-400 transition-colors">Try demo mode</button>
+            <button onClick={onBackToLanding} className="block w-full text-[13px] font-semibold text-cream-100/35 hover:text-cream-100/60 transition-colors">← Back to landing</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

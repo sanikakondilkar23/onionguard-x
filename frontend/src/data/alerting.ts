@@ -43,15 +43,15 @@ export function computeRecommendedAction(zone: ZoneData): { problem: string; rea
 
   if (airflowLow || moistureHigh || humidityElevated) {
     return {
-      problem: "Spoilage risk driven by stagnant airflow / elevated moisture.",
+      problem: "Deterioration risk driven by stagnant airflow / elevated moisture.",
       reason: "Stagnant airflow and elevated moisture reduce evaporation and increase surface dampness.",
       recommended_action: "Open ventilation and keep fan ON to break the stagnant micro-layer.",
     };
   }
 
   return {
-    problem: "Spoilage risk slightly elevated.",
-    reason: "Minor climate drift detected. Monitoring is recommended until intervention is needed.",
+    problem: "Risk slightly elevated.",
+    reason: "Minor climate drift detected. Monitoring is recommended until action is needed.",
     recommended_action: "Maintain airflow and monitor humidity/temperature trends.",
   };
 }

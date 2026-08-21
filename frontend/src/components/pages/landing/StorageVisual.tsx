@@ -1,12 +1,12 @@
 import { Badge } from "../../watermelon";
 
 const BAYS = [
-  { id: "A", x: 150, status: "#4a8552", label: "Chamber A" },
-  { id: "B", x: 450, status: "#4a8552", label: "Chamber B" },
-  { id: "C", x: 750, status: "#c78a24", label: "Chamber C" },
-  { id: "D", x: 150, status: "#bb4a2f", label: "Chamber D" },
-  { id: "E", x: 450, status: "#4a8552", label: "Chamber E" },
-  { id: "F", x: 750, status: "#4a8552", label: "Chamber F" },
+  { id: "A", x: 150, status: "#4a8552", label: "Room A" },
+  { id: "B", x: 450, status: "#4a8552", label: "Room B" },
+  { id: "C", x: 750, status: "#c78a24", label: "Room C" },
+  { id: "D", x: 150, status: "#bb4a2f", label: "Room D" },
+  { id: "E", x: 450, status: "#4a8552", label: "Room E" },
+  { id: "F", x: 750, status: "#4a8552", label: "Room F" },
 ];
 
 function OnionPile({ cx, cy }: { cx: number; cy: number }) {
@@ -54,7 +54,7 @@ export default function StorageVisual() {
           viewBox="0 0 1200 640"
           className="w-full h-auto"
           role="img"
-          aria-label="Storage facility diagram showing six chambers, sensors, intake and exhaust fans, and airflow between them"
+          aria-label="Storage facility diagram showing six rooms, sensors, intake and exhaust fans, and airflow between them"
         >
           <defs>
             <linearGradient id="roofFill" x1="0" y1="0" x2="0" y2="1">
@@ -137,8 +137,8 @@ export default function StorageVisual() {
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 px-2">
         <Badge tone="info" uppercase={false}>Intake &amp; exhaust fans</Badge>
-        <Badge tone="gold" uppercase={false}>Sensor nodes</Badge>
-        <Badge tone="neutral" uppercase={false}>Six chambers · continuous airflow</Badge>
+        <Badge tone="gold" uppercase={false}>Live sensors</Badge>
+        <Badge tone="neutral" uppercase={false}>Six rooms · continuous airflow</Badge>
       </div>
     </div>
   );

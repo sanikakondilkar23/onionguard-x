@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HardwareStatus, ZoneData } from "../../data/simulation";
+import { HardwareStatus, ZoneData, warehouseForZone, roomLabel } from "../../data/simulation";
 import { statusTone } from "../../data/risk";
 import {
   Badge,
@@ -12,6 +12,7 @@ import {
   PageIntro,
   Progress,
   StatusDot,
+  Tabs,
 } from "../watermelon";
 import { IconFan, IconWind } from "../icons";
 
@@ -23,12 +24,11 @@ interface ControlCenterPageProps {
   onSelectZone: (zoneId: string) => void;
   onControlFan: (state: "ON" | "OFF") => void;
   onControlVent: (state: "OPEN" | "CLOSED") => void;
-  onApplyIntervention: () => void;
   loading: boolean;
 }
 
-function chamberStatusLine(z: ZoneData): { text: string; cls: string } {
-  if (z.risk_pct >= 70) return { text: "Critical conditions — immediate intervention required", cls: "text-critical-600" };
+function roomStatusLine(z: ZoneData): { text: string; cls: string } {
+  if (z.risk_pct >= 70) return { text: "Critical conditions — ventilate this room now", cls: "text-critical-600" };
   if (z.humidity_pct >= 75 || z.airflow === "LOW")
     return { text: "High humidity — ventilation recommended", cls: "text-warning-600" };
   if (z.fan_state === "ON") return { text: "Fan active — drying cycle running", cls: "text-success-600" };
@@ -43,7 +43,6 @@ export default function ControlCenterPage({
   onSelectZone,
   onControlFan,
   onControlVent,
-  onApplyIntervention,
   loading,
 }: ControlCenterPageProps) {
   const [manualMode, setManualMode] = useState(false);
@@ -56,17 +55,17 @@ export default function ControlCenterPage({
       <PageIntro
         eyebrow="Ventilation"
         meta={
-          <Button
-            variant={manualMode ? "accent" : "surface"}
-            size="sm"
-            onClick={() => setManualMode((m) => !m)}
-            disabled={!manualMode && loading}
-          >
-            {manualMode ? "Manual override" : "Automatic mode"}
-          </Button>
+          <Tabs
+            value={manualMode ? "manual" : "auto"}
+            onChange={(v) => setManualMode(v === "manual")}
+            items={[
+              { id: "auto", label: "Automatic" },
+              { id: "manual", label: "Manual" },
+            ]}
+          />
         }
-        title="Direct the physical system"
-        lede="Chamber-by-chamber climate state with fan and ventilation flap commands over the facility actuator bridge. In automatic mode the system responds to live thresholds; switch to manual to override for demonstration."
+        title="Direct the storage system"
+        lede="Room-by-room climate state with fan and ventilation controls. In automatic mode the system responds to live thresholds; switch to manual to override."
       />
 
       <div
@@ -94,45 +93,55 @@ export default function ControlCenterPage({
         <Card className="lg:col-span-2 self-start">
           <CardHeader>
             <div>
-              <CardTitle>Chambers</CardTitle>
-              <CardSubtitle>Select a chamber to command it.</CardSubtitle>
+              <CardTitle>Rooms</CardTitle>
+              <CardSubtitle>Select a room to control it.</CardSubtitle>
             </div>
             <Badge tone="info">{zones.length}</Badge>
           </CardHeader>
-          <CardBody className="px-3 pb-3 space-y-1.5">
-            {zones.map((z) => {
-              const selected = z.id === selectedZoneId;
-              const line = chamberStatusLine(z);
-              return (
-                <button
-                  key={z.id}
-                  onClick={() => onSelectZone(z.id)}
-                  aria-pressed={selected}
-                  className={`w-full text-left p-4 rounded-2xl border transition-all duration-150 ${
-                    selected
-                      ? "border-forest-600 ring-4 ring-forest-600/10 bg-white shadow-card"
-                      : "border-transparent bg-cream-50 hover:bg-white hover:border-cream-300"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="flex items-center gap-2">
-                      <StatusDot tone={statusTone(z.status)} pulse={z.risk_pct >= 70} />
-                      <span className="font-display font-semibold text-[16px] text-charcoal-900">
-                        Chamber {z.id.replace("ZONE-", "")}
-                      </span>
-                      {z.id === "ZONE-D" && <Badge tone="gold">Node</Badge>}
-                    </span>
-                    <Badge tone={z.fan_state === "ON" ? "success" : "neutral"}>{z.fan_state}</Badge>
-                  </div>
-                  <div className="flex items-center gap-3 text-[13px] text-charcoal-500 tabular-nums pl-[18px]">
-                    <span className="font-semibold text-charcoal-700">{z.temperature_c}°C</span>
-                    <span>{z.humidity_pct}% RH</span>
-                    <span className="ml-auto">Vent {z.vent_state.toLowerCase()}</span>
-                  </div>
-                  <p className={`text-[12px] font-semibold mt-1.5 pl-[18px] ${line.cls}`}>{line.text}</p>
-                </button>
-              );
-            })}
+          <CardBody className="px-3 pb-3 space-y-2">
+            {["Warehouse 1", "Warehouse 2"].map((wh) => (
+              <div key={wh}>
+                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-charcoal-400 px-2 pt-1.5 pb-1">
+                  {wh}
+                </div>
+                <div className="space-y-1.5">
+                  {zones
+                    .filter((z) => warehouseForZone(z.id) === wh)
+                    .map((z) => {
+                      const selected = z.id === selectedZoneId;
+                      const line = roomStatusLine(z);
+                      return (
+                        <button
+                          key={z.id}
+                          onClick={() => onSelectZone(z.id)}
+                          aria-pressed={selected}
+                          className={`w-full text-left p-4 rounded-2xl border transition-all duration-150 ${
+                            selected
+                              ? "border-forest-600 ring-4 ring-forest-600/10 bg-white shadow-card"
+                              : "border-transparent bg-cream-50 hover:bg-white hover:border-cream-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="flex items-center gap-2">
+                              <StatusDot tone={statusTone(z.status)} pulse={z.risk_pct >= 70} />
+                              <span className="font-display font-semibold text-[16px] text-charcoal-900">
+                                Room {z.id.replace("ZONE-", "")}
+                              </span>
+                            </span>
+                            <Badge tone={z.fan_state === "ON" ? "success" : "neutral"}>{z.fan_state}</Badge>
+                          </div>
+                          <div className="flex items-center gap-3 text-[13px] text-charcoal-500 tabular-nums pl-[18px]">
+                            <span className="font-semibold text-charcoal-700">{z.temperature_c}°C</span>
+                            <span>{z.humidity_pct}% RH</span>
+                            <span className="ml-auto">Vent {z.vent_state.toLowerCase()}</span>
+                          </div>
+                          <p className={`text-[12px] font-semibold mt-1.5 pl-[18px] ${line.cls}`}>{line.text}</p>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            ))}
           </CardBody>
         </Card>
 
@@ -141,8 +150,10 @@ export default function ControlCenterPage({
             <div key={zone.id} className="animate-scale-in">
               <CardHeader>
                 <div>
-                  <CardTitle>Chamber {zone.id.replace("ZONE-", "")} controls</CardTitle>
-                  <CardSubtitle>{chamberStatusLine(zone).text}</CardSubtitle>
+                  <CardTitle>{roomLabel(zone.id)} controls</CardTitle>
+                  <CardSubtitle>
+                    {warehouseForZone(zone.id)} · {roomStatusLine(zone).text}
+                  </CardSubtitle>
                 </div>
                 <Badge tone={statusTone(zone.status)} dot pulse={zone.risk_pct >= 70}>
                   {zone.status}
@@ -164,7 +175,7 @@ export default function ControlCenterPage({
                     </span>
                   </div>
                   <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500 block">Spoilage risk</span>
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500 block">Condition index</span>
                     <span className={`font-display font-semibold text-metric tabular-nums block mt-1 ${zone.risk_pct >= 70 ? "text-critical-600" : zone.risk_pct >= 40 ? "text-warning-600" : "text-success-600"}`}>
                       {zone.risk_pct}%
                     </span>
@@ -237,7 +248,7 @@ export default function ControlCenterPage({
 
                 {!manualMode && (
                   <p className="text-[13px] text-charcoal-500 bg-cream-100 border border-cream-200 rounded-xl px-4 py-3">
-                    Automatic control is managing this chamber. Switch to{" "}
+                    Automatic control is managing this room. Switch to{" "}
                     <button
                       onClick={() => setManualMode(true)}
                       className="font-bold text-forest-700 underline underline-offset-2 decoration-gold-400 hover:text-forest-800"
@@ -247,10 +258,6 @@ export default function ControlCenterPage({
                     to send direct commands.
                   </p>
                 )}
-
-                <Button variant="accent" fullWidth size="lg" onClick={onApplyIntervention} disabled={loading}>
-                  Run full intervention (fan + ventilation)
-                </Button>
               </CardBody>
             </div>
           </Card>
@@ -258,10 +265,10 @@ export default function ControlCenterPage({
           <Card className="bg-forest-950 bg-grain border-forest-900">
             <CardHeader>
               <div>
-                <CardTitle className="!text-cream-50">Hardware bridge</CardTitle>
-                <CardSubtitle className="!text-cream-100/50">Sensor node &amp; actuator health</CardSubtitle>
+                <CardTitle className="!text-cream-50">Hardware link</CardTitle>
+                <CardSubtitle className="!text-cream-100/50">Connection &amp; device status</CardSubtitle>
               </div>
-              <Badge tone="gold">{hardware.mode}</Badge>
+              <Badge tone={hardware.esp32.connected ? "success" : "warning"}>{hardware.esp32.status}</Badge>
             </CardHeader>
             <CardBody>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[14px]">
@@ -303,8 +310,7 @@ export default function ControlCenterPage({
                 </div>
               </div>
               <p className="text-[13px] leading-relaxed text-cream-100/40 px-1 pt-3">
-                One physical node instruments Chamber D while the environmental model covers all six chambers. Commands
-                are logged against the selected chamber through the same bridge.
+                Fan and vent commands for the selected room are applied through this hardware link.
               </p>
             </CardBody>
           </Card>

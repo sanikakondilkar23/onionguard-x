@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { SystemOverview, ZoneData } from "../../data/simulation";
 import { progressTone, riskValueClass, statusTone } from "../../data/risk";
+import { RANGES, genSeries } from "../../data/history";
+import { Sparkline } from "../charts/TrendChart";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -9,35 +11,29 @@ import {
   CardHeader,
   CardTitle,
   CardSubtitle,
+  MetricBar,
   PageIntro,
   Progress,
-  StatusDot,
 } from "../watermelon";
 import {
   IconArrowRight,
   IconBox,
-  IconCoins,
   IconShield,
-  IconTrend,
   IconWarehouse,
   IconWarning,
 } from "../icons";
 import NightFlushCard from "./NightFlushCard";
+import type { NavPage } from "../Sidebar";
 
 interface OverviewPageProps {
   overview: SystemOverview;
   zones: ZoneData[];
   onSelectZone: (zoneId: string) => void;
-  onNavigatePage: (page: any) => void;
-  onApplyIntervention: () => void;
+  onNavigatePage: (page: NavPage) => void;
 }
 
-function inr(n: number) {
-  try {
-    return `₹${Math.round(n).toLocaleString("en-IN")}`;
-  } catch {
-    return `₹${Math.round(n)}`;
-  }
+function roomLetter(zoneId: string) {
+  return zoneId.replace("ZONE-", "");
 }
 
 export default function OverviewPage({
@@ -45,9 +41,7 @@ export default function OverviewPage({
   zones,
   onSelectZone,
   onNavigatePage,
-  onApplyIntervention,
 }: OverviewPageProps) {
-  const zoneD = zones.find((z) => z.id === "ZONE-D") || zones[3];
   const totalStockKg = zones.reduce((s, z) => s + z.stock_kg, 0) || overview.total_stock_kg;
   const totalTons = totalStockKg / 1000;
 
@@ -57,14 +51,6 @@ export default function OverviewPage({
       : overview.overall_spoilage_risk_pct >= 40
       ? "Moderate"
       : "Low";
-
-  const savingsEstimate = (() => {
-    const unitCost = 85;
-    const lossFactor = 0.294;
-    const preventedFrac = 0.625;
-    const potentialLoss = totalStockKg * unitCost * (overview.overall_spoilage_risk_pct / 100) * lossFactor;
-    return potentialLoss * preventedFrac;
-  })();
 
   const trajectoryMeta: Record<string, { cls: string; arrow: string }> = {
     INCREASING: { cls: "text-warning-600", arrow: "↑" },
@@ -88,14 +74,26 @@ export default function OverviewPage({
     return seg;
   });
 
+  // ── Performance summary data ────────────────────────────────────────────
+  const perf = useMemo(() => {
+    const cfg = RANGES["24H"];
+    const avgTemp = zones.reduce((s, z) => s + z.temperature_c, 0) / Math.max(zones.length, 1);
+    const avgHum = zones.reduce((s, z) => s + z.humidity_pct, 0) / Math.max(zones.length, 1);
+    const tempSeries = genSeries("overview-temp-24H", cfg.points, cfg.spread, avgTemp, 17, 38);
+    const humSeries = genSeries("overview-hum-24H", cfg.points, cfg.spread * 2.2, avgHum, 35, 95);
+    const fansOn = zones.filter((z) => z.fan_state === "ON").length;
+    return { tempSeries, humSeries, avgTemp, avgHum, fansOn };
+  }, [zones]);
+
   const metrics = [
     {
-      label: "Total Storage",
+      label: "Storage Rooms",
       value: `${zones.length}`,
-      unit: "Chambers",
+      unit: "",
       icon: IconWarehouse,
       chip: "bg-forest-50 text-forest-600",
-      hint: "Zones A–F under monitoring",
+      hint: "Rooms A–F under monitoring",
+      valueCls: undefined as string | undefined,
       onClick: () => onNavigatePage("facilities"),
     },
     {
@@ -104,7 +102,8 @@ export default function OverviewPage({
       unit: "Tons",
       icon: IconBox,
       chip: "bg-gold-50 text-gold-600",
-      hint: `${totalStockKg.toLocaleString()} kg across all chambers`,
+      hint: `${totalStockKg.toLocaleString()} kg across all rooms`,
+      valueCls: undefined as string | undefined,
       onClick: () => onNavigatePage("stock"),
     },
     {
@@ -114,7 +113,8 @@ export default function OverviewPage({
       icon: IconShield,
       chip: "bg-success-50 text-success-600",
       hint: `${overview.estimated_shelf_life_days}-day avg. shelf life`,
-      onClick: () => onNavigatePage("analytics"),
+      valueCls: undefined as string | undefined,
+      onClick: () => onNavigatePage("monitoring"),
     },
     {
       label: "Current Risk",
@@ -140,39 +140,24 @@ export default function OverviewPage({
           : riskLabel === "Moderate"
           ? "text-warning-600"
           : "text-success-600",
-      onClick: () => onNavigatePage("prediction"),
-    },
-    {
-      label: "Estimated Savings",
-      value: inr(savingsEstimate),
-      unit: "",
-      icon: IconCoins,
-      chip: "bg-leaf-100 text-leaf-700",
-      hint: "Prevented spoilage loss · planning model",
-      onClick: () => onNavigatePage("financials"),
+      onClick: () => onNavigatePage("monitoring"),
     },
   ];
 
   return (
     <div className="space-y-9 pb-10 animate-fade-in">
       <PageIntro
-        eyebrow="Facility command center"
-        meta={<StatusDot tone="success" pulse />}
+        eyebrow="Facility overview"
         title="Your facility, understood at a glance"
-        lede="Live environmental conditions, spoilage risk, and recommended actions across all six storage chambers — with a physical sensor node reporting from Chamber D."
+        lede="Live temperature, humidity, and airflow for every room — so you hear about risks before spoilage starts."
         actions={
-          <>
-            <Button variant="secondary" onClick={() => onNavigatePage("what_if")}>
-              Open scenario simulator
-            </Button>
-            <Button variant="primary" onClick={onApplyIntervention}>
-              Apply recommended action
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => onNavigatePage("digital_twin")}>
+            Open storage map <IconArrowRight width={15} height={15} />
+          </Button>
         }
       />
 
-      <section aria-label="Key figures" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+      <section aria-label="Key figures" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
@@ -205,6 +190,65 @@ export default function OverviewPage({
         })}
       </section>
 
+      {/* ── Performance summary (compact analytics) ─────────────────────── */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Performance summary</CardTitle>
+            <CardSubtitle>Last 24 hours across all rooms.</CardSubtitle>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => onNavigatePage("monitoring")}>
+            Live monitoring <IconArrowRight width={15} height={15} />
+          </Button>
+        </CardHeader>
+        <CardBody>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-6">
+            <div>
+              <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Temperature trend</span>
+              <span className="font-display font-semibold text-metric tabular-nums block mt-1">
+                {perf.avgTemp.toFixed(1)}°C
+              </span>
+              <div className="mt-2">
+                <Sparkline data={perf.tempSeries} color="#bb4a2f" />
+              </div>
+            </div>
+            <div>
+              <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Humidity trend</span>
+              <span className="font-display font-semibold text-metric tabular-nums block mt-1">
+                {Math.round(perf.avgHum)}%
+              </span>
+              <div className="mt-2">
+                <Sparkline data={perf.humSeries} color="#48835f" />
+              </div>
+            </div>
+            <div>
+              <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Fan usage</span>
+              <span className="font-display font-semibold text-metric tabular-nums block mt-1">
+                {perf.fansOn}
+                <span className="text-lg font-sans font-bold text-charcoal-400 ml-1.5">of {zones.length} running</span>
+              </span>
+              <div className="mt-3 pr-4">
+                <Progress value={(perf.fansOn / Math.max(zones.length, 1)) * 100} tone="info" size="sm" />
+              </div>
+            </div>
+            <div>
+              <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Storage performance</span>
+              <span className="font-display font-semibold text-metric text-success-600 tabular-nums block mt-1">
+                {Math.round(overview.facility_health_pct)}%
+              </span>
+              <div className="mt-3 pr-4">
+                <MetricBar
+                  label="Facility health"
+                  value={overview.facility_health_pct}
+                  suffix="%"
+                  tone="success"
+                />
+              </div>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
       <NightFlushCard />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -214,7 +258,6 @@ export default function OverviewPage({
               <CardTitle>Stock condition</CardTitle>
               <CardSubtitle>Distribution of onion stock by health state</CardSubtitle>
             </div>
-            <Badge tone="info">Live mix</Badge>
           </CardHeader>
           <CardBody>
             <div className="flex flex-col sm:flex-row items-center gap-7">
@@ -270,11 +313,11 @@ export default function OverviewPage({
         <Card className="lg:col-span-3">
           <CardHeader>
             <div>
-              <CardTitle>Spoilage risk by chamber</CardTitle>
-              <CardSubtitle>Click a chamber to inspect it on the live map.</CardSubtitle>
+              <CardTitle>Condition by room</CardTitle>
+              <CardSubtitle>Click a room to inspect it on the storage map.</CardSubtitle>
             </div>
             <Button variant="ghost" size="sm" onClick={() => onNavigatePage("digital_twin")}>
-              Live map <IconArrowRight width={15} height={15} />
+              Storage map <IconArrowRight width={15} height={15} />
             </Button>
           </CardHeader>
           <CardBody className="space-y-4">
@@ -288,8 +331,8 @@ export default function OverviewPage({
                 className="group w-full text-left rounded-xl px-3 py-2.5 -mx-1 hover:bg-cream-100 transition-colors duration-150"
               >
                 <div className="flex items-center gap-3 mb-1.5">
-                  <span className="font-display font-semibold text-[15px] text-charcoal-800 w-[74px] shrink-0">
-                    Ch. {zone.id.replace("ZONE-", "")}
+                  <span className="font-display font-semibold text-[15px] text-charcoal-800 w-[86px] shrink-0">
+                    Room {roomLetter(zone.id)}
                   </span>
                   <Badge tone={statusTone(zone.status)} dot pulse={zone.risk_pct >= 70}>
                     {zone.status}
@@ -303,7 +346,7 @@ export default function OverviewPage({
                     </span>
                   </span>
                 </div>
-                <div className="relative ml-[86px] sm:ml-[86px]">
+                <div className="relative ml-[98px] sm:ml-[98px]">
                   <Progress value={zone.risk_pct} tone={progressTone(zone.risk_pct)} size="sm" />
                   <span aria-hidden className="absolute top-[-3px] bottom-[-3px] w-px bg-charcoal-300/70" style={{ left: "40%" }} />
                   <span aria-hidden className="absolute top-[-3px] bottom-[-3px] w-px bg-charcoal-300/70" style={{ left: "70%" }} />
@@ -320,17 +363,16 @@ export default function OverviewPage({
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Storage chambers</CardTitle>
-            <CardSubtitle>Select a chamber to inspect its live layout and telemetry.</CardSubtitle>
+            <CardTitle>Rooms</CardTitle>
+            <CardSubtitle>Select a room to inspect its layout and live telemetry.</CardSubtitle>
           </div>
           <Button variant="ghost" size="sm" onClick={() => onNavigatePage("facilities")}>
-            Facilities &amp; chambers →
+            Warehouses &amp; rooms →
           </Button>
         </CardHeader>
         <CardBody className="px-6 pb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {zones.map((zone) => {
-              const isPhysical = zone.id === "ZONE-D";
               return (
                 <button
                   key={zone.id}
@@ -341,10 +383,9 @@ export default function OverviewPage({
                   className="text-left p-5 rounded-2xl border border-cream-300 bg-cream-50 hover:bg-white hover:border-forest-300 hover:shadow-card hover:-translate-y-0.5 transition-all duration-150 group"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-display font-semibold text-lg text-charcoal-900">{zone.id}</span>
-                      {isPhysical && <Badge tone="gold">Field node</Badge>}
-                    </div>
+                    <span className="font-display font-semibold text-lg text-charcoal-900">
+                      Room {roomLetter(zone.id)}
+                    </span>
                     <Badge tone={statusTone(zone.status)} dot pulse={zone.risk_pct >= 70}>
                       {zone.status}
                     </Badge>
@@ -352,7 +393,7 @@ export default function OverviewPage({
 
                   <div className="flex items-baseline justify-between">
                     <span className="text-[13px] font-semibold uppercase tracking-wide text-charcoal-500">
-                      Spoilage risk
+                      Condition index
                     </span>
                     <span className={`font-display font-semibold text-metric tabular-nums ${riskValueClass(zone.risk_pct)}`}>
                       {zone.risk_pct}%
@@ -390,155 +431,22 @@ export default function OverviewPage({
         </CardBody>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="bg-forest-950 bg-grain border-forest-900">
-          <CardHeader>
-            <div>
-              <CardTitle className="!text-cream-50">Chamber D · Live conditions</CardTitle>
-              <CardSubtitle className="!text-cream-100/50">Physical sensor node reporting</CardSubtitle>
-            </div>
-            <Badge tone="gold" dot pulse>
-              Live
-            </Badge>
-          </CardHeader>
-          <CardBody>
-            <div className="space-y-2.5">
-              {[
-                { label: "Temperature", value: `${zoneD.temperature_c}°C`, sub: "DHT22 sensor", warn: false },
-                {
-                  label: "Humidity",
-                  value: `${zoneD.humidity_pct}%`,
-                  sub: zoneD.humidity_pct >= 80 ? "Above safe threshold" : "Within range",
-                  warn: zoneD.humidity_pct >= 80,
-                },
-                {
-                  label: "Airflow",
-                  value: zoneD.airflow,
-                  sub: "Derived from fan / vent state",
-                  warn: zoneD.airflow === "LOW",
-                },
-                {
-                  label: "Moisture",
-                  value: zoneD.moisture,
-                  sub: "Probe estimate",
-                  warn: zoneD.moisture === "High",
-                },
-              ].map((row) => (
-                <div
-                  key={row.label}
-                  className="flex items-center justify-between py-3 px-4 rounded-xl bg-forest-900/70 border border-forest-800"
-                >
-                  <div>
-                    <div className="text-[15px] font-medium text-cream-100">{row.label}</div>
-                    <div className="text-[12px] text-cream-100/40 mt-0.5">{row.sub}</div>
-                  </div>
-                  <span
-                    className={`font-display font-semibold text-xl tabular-nums ${
-                      row.warn ? "text-warning-400" : "text-cream-50"
-                    }`}
-                  >
-                    {row.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardBody>
-        </Card>
-
-        <div className="lg:col-span-2 space-y-5">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>Predictive monitoring &amp; decision</CardTitle>
-                <CardSubtitle>Where spoilage risk is heading, and what to do about it.</CardSubtitle>
-              </div>
-              <Badge tone="info">Forecast</Badge>
-            </CardHeader>
-            <CardBody>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
-                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
-                  <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Spoilage risk</div>
-                  <div className="font-display font-semibold text-metric text-critical-600 tabular-nums mt-1.5">
-                    {overview.overall_spoilage_risk_pct}%
-                  </div>
-                </div>
-                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
-                  <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Trajectory</div>
-                  <div className={`font-display font-semibold text-2xl mt-1.5 ${traj.cls}`}>
-                    {traj.arrow} {overview.risk_trajectory.charAt(0) + overview.risk_trajectory.slice(1).toLowerCase()}
-                  </div>
-                </div>
-                <div className="bg-cream-100 rounded-xl p-4 border border-cream-200">
-                  <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500">Shelf life</div>
-                  <div className="font-display font-semibold text-metric text-gold-600 tabular-nums mt-1.5">
-                    {overview.estimated_shelf_life_days}
-                    <span className="text-lg font-sans font-bold text-charcoal-400 ml-1">days</span>
-                  </div>
-                </div>
-              </div>
-
-              <Alert tone="critical" title={`Priority alert — ${overview.priority_alert.toLowerCase()}`} className="mb-4">
-                High humidity ({zoneD.humidity_pct}%) and stagnant airflow in Chamber D. Sprouting risk within 24 hours
-                without intervention.
-              </Alert>
-
-              <Alert
-                tone="warning"
-                title="Smart recommendation"
-                actions={
-                  <>
-                    <Button variant="secondary" size="sm" onClick={() => onNavigatePage("what_if")}>
-                      Simulate first
-                    </Button>
-                    <Button variant="accent" size="sm" onClick={onApplyIntervention}>
-                      Apply now
-                    </Button>
-                  </>
-                }
-              >
-                <span className="font-semibold text-charcoal-800">{overview.ai_recommendation.action}</span> — expected
-                reduction <span className="font-bold text-success-600">{overview.ai_recommendation.expected_risk_reduction}</span>.
-              </Alert>
-            </CardBody>
-          </Card>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { label: "Chambers healthy", value: zones.filter((z) => z.risk_pct < 40).length },
-              { label: "Chambers at risk", value: zones.filter((z) => z.risk_pct >= 40 && z.risk_pct < 70).length },
-              { label: "Chambers critical", value: zones.filter((z) => z.risk_pct >= 70).length },
-              { label: "Fans running", value: zones.filter((z) => z.fan_state === "ON").length },
-            ].map((s) => (
-              <div
-                key={s.label}
-                className="bg-white rounded-2xl border border-cream-300/80 shadow-card p-4 hover:shadow-card hover:-translate-y-0.5 transition-all duration-150"
-              >
-                <div className="font-display font-semibold text-3xl text-forest-700 tabular-nums">{s.value}</div>
-                <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500 mt-1">{s.label}</div>
-              </div>
-            ))}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: "Rooms healthy", value: zones.filter((z) => z.risk_pct < 40).length },
+          { label: "Rooms at risk", value: zones.filter((z) => z.risk_pct >= 40 && z.risk_pct < 70).length },
+          { label: "Rooms critical", value: zones.filter((z) => z.risk_pct >= 70).length },
+          { label: "Fans running", value: zones.filter((z) => z.fan_state === "ON").length },
+        ].map((s) => (
+          <div
+            key={s.label}
+            className="bg-white rounded-2xl border border-cream-300/80 shadow-card p-4 hover:shadow-card hover:-translate-y-0.5 transition-all duration-150"
+          >
+            <div className="font-display font-semibold text-3xl text-forest-700 tabular-nums">{s.value}</div>
+            <div className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500 mt-1">{s.label}</div>
           </div>
-        </div>
+        ))}
       </div>
-
-      <Card className="border-dashed">
-        <CardBody className="py-4">
-          <div className="flex items-start gap-3">
-            <IconTrend width={18} height={18} className="text-charcoal-400 mt-0.5 shrink-0" />
-            <p className="text-[13px] leading-relaxed text-charcoal-500">
-              Savings figure uses the facility planning model (₹85/kg valuation, 29.4% baseline loss factor, 62.5%
-              prevention rate) applied to live stock and risk data. Adjust the assumptions on the{" "}
-              <button
-                onClick={() => onNavigatePage("financials")}
-                className="font-bold text-forest-700 underline underline-offset-2 decoration-gold-400 hover:text-forest-800"
-              >
-                ROI &amp; Savings
-              </button>{" "}
-              page.
-            </p>
-          </div>
-        </CardBody>
-      </Card>
     </div>
   );
 }
