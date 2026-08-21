@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    port: 3001,
     host: '0.0.0.0',
     proxy: {
       // Proxy /api calls to FastAPI backend — avoids CORS in dev
@@ -26,6 +26,6 @@ export default defineConfig({
     },
   },
   preview: {
-    port: 3000,
+    port: 3001,
   },
 })

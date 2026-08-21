@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     ADMIN_EMAILS: str = ""  # Comma-separated list of emails that get ADMIN role
 
-    ALLOWED_ORIGINS: str = "http://localhost:3000"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:3001"
 
     @property
     def cors_origins(self) -> List[str]:
