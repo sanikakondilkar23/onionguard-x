@@ -1,4 +1,6 @@
 import { HardwareStatus } from "../data/simulation";
+import { Badge, Button, StatusDot, Tooltip } from "./watermelon";
+import { IconBolt, IconLogout, IconWarning } from "./icons";
 
 interface HeaderProps {
   hardware: HardwareStatus;
@@ -20,59 +22,53 @@ export default function Header({
   canOperate,
 }: HeaderProps) {
   return (
-    <header className="h-14 bg-white border-b border-gray-200/80 px-6 flex items-center justify-between sticky top-0 z-20">
-      <div className="flex items-center gap-3">
-        <h1 className="text-base font-extrabold text-gray-900 tracking-tight">
+    <header className="h-[76px] bg-cream-100/85 backdrop-blur border-b border-cream-300/70 px-8 flex items-center justify-between sticky top-0 z-20 gap-4">
+      <div className="flex items-center gap-4 min-w-0">
+        <h1 className="font-display font-semibold text-dashboard text-charcoal-950 tracking-tight truncate">
           {activePageTitle}
         </h1>
-        <span className="text-gray-200">|</span>
-        <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[10px] font-mono font-medium text-emerald-600 uppercase tracking-wider">
-            ONLINE
+        <span className="hidden md:inline-flex items-center gap-2 pl-4 border-l border-cream-300">
+          <StatusDot tone="success" pulse />
+          <span className="text-[13px] font-bold uppercase tracking-wider text-success-600">
+            Live
           </span>
-        </div>
+        </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="hidden sm:flex items-center gap-3 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200/80 text-[11px] font-mono">
-          <div className="flex items-center gap-1">
-            <span className="text-gray-400">MODE</span>
-            <span className="text-orange-600 font-bold">{hardware.mode}</span>
-          </div>
-          <span className="text-gray-200">·</span>
-          <div className="flex items-center gap-1">
-            <span className="text-gray-400">ESP32</span>
-            <span className={hardware.esp32.connected ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
-              {hardware.esp32.status}
-            </span>
-          </div>
+      <div className="flex items-center gap-3 shrink-0">
+        <div className="hidden xl:flex items-center gap-2 mr-1">
+          <Badge tone="info" uppercase={false}>
+            Mode · {hardware.mode}
+          </Badge>
+          <Badge tone={hardware.esp32.connected ? "success" : "warning"} dot pulse={!hardware.esp32.connected} uppercase={false}>
+            Node {hardware.esp32.status}
+          </Badge>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
+        <Tooltip label={canOperate ? "Inject a critical condition into Zone D" : "Requires Operator or Admin role"}>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onTriggerProblem}
             disabled={loading || !canOperate}
-            title={canOperate ? "" : "Requires Operator/Admin role"}
-            className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-[11px] font-semibold font-mono transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="!text-critical-600 !border-critical-100 hover:!bg-critical-50 hover:!border-critical-500/40"
           >
-            ⚠️ SIMULATE
-          </button>
-          <button
-            onClick={onRunIntervention}
-            disabled={loading || !canOperate}
-            title={canOperate ? "" : "Requires Operator/Admin role"}
-            className="px-3 py-1.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-lg text-[11px] font-bold font-mono shadow-md shadow-orange-500/20 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            ⚡ INTERVENE
-          </button>
-          <button
-            onClick={onLogout}
-            className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-500 border border-gray-200 rounded-lg text-[11px] font-semibold font-mono transition-all"
-          >
-            ↩ Logout
-          </button>
-        </div>
+            <IconWarning width={15} height={15} />
+            Simulate fault
+          </Button>
+        </Tooltip>
+
+        <Tooltip label={canOperate ? "Run fan + ventilation intervention" : "Requires Operator or Admin role"}>
+          <Button variant="accent" size="sm" onClick={onRunIntervention} disabled={loading || !canOperate}>
+            <IconBolt width={15} height={15} />
+            Intervene
+          </Button>
+        </Tooltip>
+
+        <Button variant="ghost" size="sm" onClick={onLogout} aria-label="Sign out">
+          <IconLogout width={16} height={16} />
+          <span className="hidden sm:inline">Sign out</span>
+        </Button>
       </div>
     </header>
   );

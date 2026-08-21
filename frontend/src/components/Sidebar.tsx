@@ -1,9 +1,25 @@
 import { HardwareStatus } from "../data/simulation";
 import { UserRole } from "./pages/LoginPage";
+import { Badge, StatusDot } from "./watermelon";
+import {
+  IconGauge,
+  IconLayout,
+  IconTrend,
+  IconShuffle,
+  IconFan,
+  IconBell,
+  IconBox,
+  IconWarehouse,
+  IconChart,
+  IconCoins,
+  IconOnion,
+  IconBolt,
+} from "./icons";
 
 export type NavPage =
   | "overview"
   | "digital_twin"
+  | "monitoring"
   | "prediction"
   | "what_if"
   | "control"
@@ -11,8 +27,43 @@ export type NavPage =
   | "stock"
   | "alerts"
   | "facilities"
-  | "batch_qr"
   | "financials";
+
+interface NavItem {
+  id: NavPage;
+  label: string;
+  icon: (props: { width?: number; height?: number }) => JSX.Element;
+  roles: UserRole[];
+}
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "Monitor",
+    items: [
+      { id: "overview", label: "Overview", icon: IconGauge, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+      { id: "digital_twin", label: "Storage Map", icon: IconLayout, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+      { id: "monitoring", label: "Live Monitoring", icon: IconBolt, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+      { id: "facilities", label: "Storage", icon: IconWarehouse, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+      { id: "prediction", label: "Spoilage Risk", icon: IconTrend, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+      { id: "what_if", label: "Scenario Simulator", icon: IconShuffle, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+    ],
+  },
+  {
+    title: "Operate",
+    items: [
+      { id: "control", label: "Ventilation", icon: IconFan, roles: ["ADMIN", "OPERATOR"] },
+      { id: "alerts", label: "Alerts", icon: IconBell, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+    ],
+  },
+  {
+    title: "Manage",
+    items: [
+      { id: "stock", label: "Batch Tracking", icon: IconBox, roles: ["ADMIN", "STORAGE_MANAGER"] },
+      { id: "analytics", label: "Analytics", icon: IconChart, roles: ["ADMIN", "STORAGE_MANAGER", "VIEWER"] },
+      { id: "financials", label: "ROI & Savings", icon: IconCoins, roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
+    ],
+  },
+];
 
 interface SidebarProps {
   activePage: NavPage;
@@ -22,98 +73,92 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ activePage, setActivePage, hardware, role }: SidebarProps) {
-  const navItems: { id: NavPage; label: string; icon: string; roles: UserRole[] }[] = [
-    { id: "overview", label: "Overview", icon: "📊", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "digital_twin", label: "Storage Digital Twin", icon: "🏢", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "prediction", label: "AI Prediction", icon: "📈", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "what_if", label: "What-If", icon: "⚡", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "control", label: "Control Center", icon: "🎛️", roles: ["ADMIN", "OPERATOR"] },
-    { id: "analytics", label: "Analytics", icon: "📉", roles: ["ADMIN", "STORAGE_MANAGER", "VIEWER"] },
-    { id: "stock", label: "Stock Inventory", icon: "📦", roles: ["ADMIN", "STORAGE_MANAGER"] },
-    { id: "alerts", label: "Alert Center", icon: "🚨", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "facilities", label: "Facilities", icon: "🏗️", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "batch_qr", label: "Batch / QR", icon: "🔳", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-    { id: "financials", label: "Financials", icon: "₹", roles: ["ADMIN", "STORAGE_MANAGER", "OPERATOR", "VIEWER"] },
-  ];
-
-  const visibleNavItems = navItems.filter((i) => i.roles.includes(role));
-
   return (
-    <aside className="w-64 bg-gray-100 flex flex-col justify-between shrink-0 h-screen sticky top-0 font-sans z-30 select-none border-r border-gray-200">
+    <aside className="w-72 bg-forest-950 bg-grain text-cream-100 flex flex-col justify-between shrink-0 h-screen sticky top-0 z-30 select-none">
       <div>
-        {/* Brand */}
-        <div className="p-5 border-b border-gray-200/60 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-xl shadow-lg shadow-orange-500/20">
-            🧅
+        <div className="px-6 pt-7 pb-6 flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gold-400 text-forest-950 flex items-center justify-center shadow-pop shrink-0">
+            <IconOnion width={24} height={24} strokeWidth={2} />
           </div>
           <div>
-            <div className="text-sm font-black tracking-tight text-gray-900 flex items-center gap-0.5">
-              ONION<span className="text-orange-500">GUARD</span>-X
+            <div className="font-display font-semibold text-[22px] leading-none tracking-tight">
+              OnionGuard<span className="text-gold-400">-X</span>
             </div>
-            <div className="text-[9px] font-mono text-gray-400 uppercase tracking-[0.2em]">
-              Storage Intelligence
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cream-100/50 mt-1.5">
+              Smart Onion Storage
             </div>
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="p-3 space-y-0.5 mt-1">
-          <div className="px-3 py-2 text-[9px] font-mono font-semibold uppercase text-gray-400 tracking-[0.15em]">
-            Navigation
-          </div>
-          {visibleNavItems.map((item) => {
-            const isActive = activePage === item.id;
+        <nav className="px-3 pb-4 space-y-5 overflow-y-auto" style={{ maxHeight: "calc(100vh - 260px)" }}>
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter((i) => i.roles.includes(role));
+            if (items.length === 0) return null;
             return (
-              <button
-                key={item.id}
-                onClick={() => setActivePage(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all duration-150 ${
-                  isActive
-                    ? "bg-orange-500/10 text-orange-600 shadow-sm shadow-orange-500/5"
-                    : "text-gray-500 hover:text-gray-800 hover:bg-gray-200/50"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm w-5 text-center">{item.icon}</span>
-                  <span>{item.label}</span>
+              <div key={group.title}>
+                <div className="px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-cream-100/35">
+                  {group.title}
                 </div>
-              </button>
+                <div className="space-y-1">
+                  {items.map((item) => {
+                    const isActive = activePage === item.id;
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActivePage(item.id)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`relative w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[15px] font-medium transition-all duration-150 ${
+                          isActive
+                            ? "bg-forest-800/90 text-cream-50 shadow-sm"
+                            : "text-cream-100/60 hover:text-cream-50 hover:bg-forest-900/70"
+                        }`}
+                      >
+                        {isActive && (
+                          <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-gold-400" />
+                        )}
+                        <Icon width={19} height={19} />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </nav>
       </div>
 
-      {/* Hardware Status */}
-      <div className="p-4 mx-3 mb-3 rounded-xl bg-white border border-gray-200/80 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono font-semibold text-gray-400 uppercase tracking-wider">
-            Hardware
-          </span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-100 text-amber-700 font-bold">
-            {hardware.mode}
-          </span>
-        </div>
-
-        <div className="space-y-1.5 pt-1.5 border-t border-gray-100 font-mono text-[10px]">
-          <div className="flex justify-between text-gray-400">
-            <span>ESP32 Node:</span>
-            <span className={hardware.esp32.connected ? "text-emerald-600 font-semibold" : "text-amber-600 font-semibold"}>
-              {hardware.esp32.status}
+      <div className="p-5">
+        <div className="rounded-2xl bg-forest-900/80 border border-forest-800 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-100/40">
+              Sensor Network
             </span>
+            <Badge tone="gold">{hardware.mode}</Badge>
           </div>
-          <div className="flex justify-between text-gray-400">
-            <span>Zone:</span>
-            <span className="text-gray-700 font-semibold">ZONE-D</span>
-          </div>
-          <div className="flex justify-between text-gray-400">
-            <span>Zones:</span>
-            <span className="text-gray-600">6 (A..F)</span>
-          </div>
-        </div>
 
-        <div className="pt-1.5 flex items-center gap-1.5 text-[9px] text-gray-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Wi-Fi HTTP • 12ms</span>
+          <div className="space-y-2 pt-1 border-t border-forest-800 text-[13px]">
+            <div className="flex justify-between">
+              <span className="text-cream-100/45">Field node</span>
+              <span className={`font-semibold ${hardware.esp32.connected ? "text-success-500" : "text-warning-500"}`}>
+                {hardware.esp32.status}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-cream-100/45">Node zone</span>
+              <span className="text-cream-100 font-semibold">{hardware.esp32.target_physical_zone}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-cream-100/45">Zones covered</span>
+              <span className="text-cream-100 font-semibold">6 (A–F)</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-[12px] text-cream-100/40 pt-1">
+            <StatusDot tone="success" pulse />
+            <span>Wi-Fi · HTTP telemetry</span>
+          </div>
         </div>
       </div>
     </aside>

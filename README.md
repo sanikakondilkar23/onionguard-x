@@ -1,5 +1,5 @@
 # 🧅 OnionGuard-X
-### Autonomous Post-Harvest Decision Intelligence Platform
+### Smart Monitoring & Intelligent Ventilation for Onion Storage
 
 > **"Don't just store. Understand the future. Optimize the decision."**
 
@@ -46,8 +46,8 @@ FastAPI Backend (port 8000)
 PostgreSQL (port 5432)
 ```
 
-Full architecture across 57 phases:       
-[docs/architecture.md](docs/architecture.md)
+Full architecture:       
+`docs/architecture.md`
 
 ---
 
@@ -83,13 +83,11 @@ docker compose up --build
 
 ## Tech Stack
 
-**Frontend:** React 18 · TypeScript · Tailwind CSS · Recharts · Vite
+**Frontend:** React 18 · TypeScript · Tailwind CSS · Watermelon UI design system · Vite
 
 **Backend:** FastAPI · Pydantic v2 · SQLAlchemy 2.0 (async) · Alembic
 
 **Database:** PostgreSQL 16
-
-**ML:** XGBoost · scikit-learn · pandas · numpy
 
 **Infrastructure:** Docker · Docker Compose
 
@@ -141,7 +139,7 @@ npm test
 | Actuators | **SIMULATED** |
 | Market data | **SIMULATED** |
 | Weather | **SIMULATED** |
-| ML models | **SYNTHETIC PROTOTYPE** |
+| Predictive models | **Physics-informed simulation** |
 | Economic calculations | **Real math on supplied inputs** |
 | Decision engine | **Real deterministic logic** |
 | Verification | **Real closed-loop on simulated env** |
@@ -151,7 +149,3 @@ npm test
 ## License
 
 MIT
-
----
-
-*Technical Demonstration*

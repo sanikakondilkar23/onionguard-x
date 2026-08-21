@@ -1,4 +1,22 @@
+import { useState } from "react";
+import { PredictionResponse } from "../../api/client";
 import { ZoneData } from "../../data/simulation";
+import { progressTone, riskValueClass, statusTone } from "../../data/risk";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  CardSubtitle,
+  MetricBar,
+  PageIntro,
+  StatusDot,
+  Tabs,
+} from "../watermelon";
+import { IconArrowRight, IconFan, IconWind } from "../icons";
 
 interface DigitalTwinPageProps {
   zones: ZoneData[];
@@ -6,6 +24,72 @@ interface DigitalTwinPageProps {
   onSelectZone: (zoneId: string) => void;
   onNavigatePage: (page: any) => void;
   onApplyIntervention: () => void;
+  prediction?: PredictionResponse | null;
+  canOperate?: boolean;
+  loading?: boolean;
+  onControlFan?: (state: "ON" | "OFF") => void;
+  onControlVent?: (state: "OPEN" | "CLOSED") => void;
+}
+
+type DetailTab = "conditions" | "forecast" | "inspection";
+
+interface ChamberSkin {
+  fill: string;
+  stroke: string;
+  text: string;
+}
+
+function chamberSkin(riskPct: number): ChamberSkin {
+  if (riskPct >= 70) return { fill: "#fbf0ed", stroke: "#bb4a2f", text: "#a03c25" };
+  if (riskPct >= 40) return { fill: "#fbf3e4", stroke: "#c78a24", text: "#875816" };
+  return { fill: "#f1f7ee", stroke: "#4a8552", text: "#305736" };
+}
+
+function heatColor(riskPct: number): string {
+  const t = Math.max(0, Math.min(100, riskPct)) / 100;
+  const lerp = (a: number, b: number, f: number) => Math.round(a + (b - a) * f);
+  if (t <= 0.5) {
+    const f = t / 0.5;
+    return `rgb(${lerp(106, 218, f)}, ${lerp(160, 141, f)}, ${lerp(124, 34, f)})`;
+  }
+  const f = (t - 0.5) / 0.5;
+  return `rgb(${lerp(218, 187, f)}, ${lerp(141, 74, f)}, ${lerp(34, 47, f)})`;
+}
+
+function OnionPile({ cx, cy }: { cx: number; cy: number }) {
+  const onions = [
+    [0, 0, 13],
+    [-19, 5, 11],
+    [19, 5, 11],
+    [-9, -11, 10],
+    [9, -11, 10],
+  ] as const;
+  return (
+    <g opacity="0.9">
+      {onions.map(([dx, dy, r], i) => (
+        <circle key={i} cx={cx + dx} cy={cy + dy} r={r} fill={i % 2 ? "#eabf62" : "#dda23c"} stroke="#a15219" strokeWidth="1.2" />
+      ))}
+    </g>
+  );
+}
+
+function WallFan({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r="21" fill="#f3f7f4" stroke="#35684b" strokeWidth="2.5" />
+      <g className="fan-spin">
+        {[0, 120, 240].map((rot) => (
+          <path
+            key={rot}
+            d="M0 -2.5 C -7 -2.5, -12 -7.5, -12 -14 C -12 -19, -8 -22, 0 -22 C 8 -22, 12 -19, 12 -14 C 12 -7.5, 7 -2.5, 0 -2.5 Z"
+            fill="#48835f"
+            transform={`rotate(${rot})`}
+          />
+        ))}
+      </g>
+      <circle r="3.5" fill="#1a3325" />
+    </g>
+  );
 }
 
 export default function DigitalTwinPage({
@@ -14,251 +98,527 @@ export default function DigitalTwinPage({
   onSelectZone,
   onNavigatePage,
   onApplyIntervention,
+  prediction,
+  canOperate = false,
+  loading = false,
+  onControlFan,
+  onControlVent,
 }: DigitalTwinPageProps) {
   const activeZone = zones.find((z) => z.id === selectedZoneId) || zones[3];
   const isPhysicalNode = activeZone.id === "ZONE-D";
+  const [tab, setTab] = useState<DetailTab>("conditions");
+  const [view, setView] = useState<"blueprint" | "heatmap">("blueprint");
+
+  const COLS = [80, 345, 610];
+  const ROWS = [196, 384];
+  const W = 230;
+  const H = 148;
+
+  const forecastForZone = prediction && prediction.zone_id === activeZone.id ? prediction : null;
+
+  const factorTone = (level: string): "success" | "warning" | "critical" => {
+    const l = level.toLowerCase();
+    if (l.includes("high") || l.includes("critical")) return "critical";
+    if (l.includes("med") || l.includes("warn")) return "warning";
+    return "success";
+  };
 
   return (
-    <div className="space-y-6 animate-fade-in font-sans text-gray-900 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gray-50 border border-gray-200 p-5 rounded-xl">
-        <div>
-          <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <span>STORAGE DIGITAL TWIN</span>
-            <span className="text-xs font-mono text-orange-500 bg-orange-50 px-2.5 py-0.5 rounded border border-orange-200">
-              6 LOGICAL ZONES (1 PHYSICAL ESP32 NODE)
-            </span>
-          </h2>
-          <p className="text-xs text-gray-500 mt-1">
-            Where is the problem? 6 Software Digital Twin zones. Zone D connects to our ₹1,500 ESP32 physical proof-of-concept node.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="text-gray-500">EXHAUST FANS:</span>
-          <span className="text-emerald-600 font-bold">RELAY CH1</span>
-          <span className="text-gray-300">•</span>
-          <span className="text-gray-500">VENT SHUTTER:</span>
-          <span className="text-orange-500 font-bold">SERVO GPIO18</span>
-        </div>
-      </div>
+    <div className="space-y-9 pb-10 animate-fade-in">
+      <PageIntro
+        eyebrow="Storage map"
+        meta={<Badge tone="info">6 chambers · 1 field node</Badge>}
+        title="Every chamber on one map"
+        lede="A spatial view of the storage facility. Click any chamber to see its live conditions, forecast, and controls. Chamber D is instrumented with a physical sensor node; the remaining chambers are monitored through the environmental model."
+        actions={
+          <Button variant="primary" onClick={onApplyIntervention}>
+            Apply recommended action
+          </Button>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-200">
-            <span className="text-xs font-mono font-bold text-gray-500 uppercase tracking-wider">
-              FACILITY DIGITAL TWIN SPATIAL BLUEPRINT
-            </span>
-            <span className="text-[11px] font-mono text-amber-600 font-bold">
-              ZONE D = PHYSICAL ESP32 NODE
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200 relative">
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 text-[10px] font-mono text-gray-500 flex items-center gap-2 bg-white/80 px-3 py-1 rounded-full border border-gray-200">
-              <span>⬅️ MAIN AIRFLOW DUCT VENTILATION ➡️</span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>{view === "heatmap" ? "Risk heatmap" : "Facility blueprint"}</CardTitle>
+              <CardSubtitle>
+                {view === "heatmap"
+                  ? "Top-down spoilage risk intensity. Click a chamber for details."
+                  : "Click a chamber to inspect it. Colors reflect spoilage risk."}
+              </CardSubtitle>
             </div>
+            <Tabs
+              value={view}
+              onChange={(v) => setView(v as "blueprint" | "heatmap")}
+              items={[
+                { id: "blueprint", label: "Blueprint" },
+                { id: "heatmap", label: "Heatmap" },
+              ]}
+            />
+          </CardHeader>
+          <CardBody>
+            {view === "blueprint" && (
+            <svg
+              viewBox="0 0 920 600"
+              className="w-full h-auto"
+              role="img"
+              aria-label="Interactive facility map with six chambers, airflow duct, intake and exhaust fans"
+            >
+              <rect x="36" y="96" width="848" height="464" rx="14" fill="#faf5ea" stroke="#99c0a4" strokeWidth="3" />
+              <path d="M 20 104 L 460 44 L 900 104" fill="none" stroke="#35684b" strokeWidth="5" strokeLinecap="round" />
+              <rect x="36" y="548" width="848" height="10" rx="5" fill="#c4bcab" />
 
-            {zones.map((zone) => {
-              const isSelected = zone.id === activeZone.id;
-              const isCritical = zone.status === "Critical" || zone.risk_pct >= 70;
-              const isWarning = zone.status === "Warning" || (zone.risk_pct >= 40 && zone.risk_pct < 70);
-              const isPhysical = zone.id === "ZONE-D";
+              <rect x="50" y="156" width="820" height="18" rx="9" fill="#d8e0bd" stroke="#82954d" strokeWidth="2" />
 
-              return (
-                <div
-                  key={zone.id}
-                  onClick={() => onSelectZone(zone.id)}
-                  className={`mt-6 p-4 rounded-lg border transition-all cursor-pointer relative flex flex-col justify-between min-h-[170px] ${
-                    isSelected
-                      ? "ring-2 ring-orange-500 shadow-sm scale-[1.02] z-10"
-                      : "hover:scale-[1.01]"
-                  } ${
-                    isCritical
-                      ? "bg-red-50 border-red-200"
-                      : isWarning
-                      ? "bg-amber-50 border-amber-200"
-                      : "bg-white border-gray-200"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-black text-sm text-gray-900">{zone.id}</span>
-                        {isPhysical && (
-                          <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-amber-50 text-amber-600 border border-amber-200">
-                            ESP32
-                          </span>
-                        )}
-                      </div>
-                      <span
-                        className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-bold uppercase ${
-                          isCritical
-                            ? "bg-red-50 text-red-600 border border-red-200"
-                            : isWarning
-                            ? "bg-amber-50 text-amber-600 border border-amber-200"
-                            : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                        }`}
-                      >
-                        {zone.status}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-gray-500 truncate">{zone.name}</div>
-                  </div>
+              {[
+                { path: "M 62 165 L 858 165", dur: "8s", begin: "0s" },
+                { path: "M 62 165 L 858 165", dur: "8s", begin: "-2.7s" },
+                { path: "M 62 165 L 858 165", dur: "8s", begin: "-5.4s" },
+                { path: "M 195 178 C 195 240, 130 300, 130 430", dur: "6s", begin: "-1s" },
+                { path: "M 460 178 L 460 214", dur: "3s", begin: "-0.5s" },
+                { path: "M 725 178 C 725 240, 790 300, 790 430", dur: "6s", begin: "-3.5s" },
+                { path: "M 460 178 C 460 280, 460 320, 460 372", dur: "5s", begin: "-2s" },
+              ].map((p, i) => (
+                <circle key={i} r={i < 3 ? 5 : 4} fill={i < 3 ? "#82954d" : "#da8d22"} opacity="0.85">
+                  <animateMotion dur={p.dur} begin={p.begin} repeatCount="indefinite" path={p.path} />
+                </circle>
+              ))}
 
-                  <div className="my-2 flex items-baseline justify-between">
-                    <span className="text-[11px] text-gray-500 font-mono">Spoilage Risk:</span>
-                    <span
-                      className={`text-2xl font-black font-mono ${
-                        isCritical ? "text-red-600" : isWarning ? "text-amber-600" : "text-emerald-600"
-                      }`}
-                    >
-                      {zone.risk_pct}%
-                    </span>
-                  </div>
+              {zones.map((zone, idx) => {
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const x = COLS[col];
+                const y = ROWS[row];
+                const skin = chamberSkin(zone.risk_pct);
+                const isSelected = zone.id === activeZone.id;
+                return (
+                  <g
+                    key={zone.id}
+                    onClick={() => onSelectZone(zone.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectZone(zone.id);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${zone.name}, ${zone.status}, ${zone.temperature_c} degrees, ${zone.humidity_pct} percent humidity, spoilage risk ${zone.risk_pct} percent`}
+                    className={`cursor-pointer outline-none transition-all duration-200 ${
+                      isSelected ? "" : "hover:opacity-80 focus-visible:opacity-80"
+                    }`}
+                  >
+                    <title>{`${zone.name} — click to inspect`}</title>
 
-                  <div className="pt-2 border-t border-gray-200 font-mono text-[10px] space-y-1">
-                    <div className="flex justify-between text-gray-500">
-                      <span>Temp / Hum:</span>
-                      <span className="text-gray-900">{zone.temperature_c}°C | {zone.humidity_pct}%</span>
-                    </div>
-                    <div className="flex justify-between text-gray-500">
-                      <span>Airflow:</span>
-                      <span className={zone.airflow === "LOW" ? "text-amber-600 font-bold" : "text-emerald-600"}>
-                        {zone.airflow} (DERIVED)
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-gray-400 pt-0.5 border-t border-gray-200/40">
-                      <span>Source:</span>
-                      <span className={isPhysical ? "text-amber-600 font-semibold" : "text-gray-500"}>
-                        {isPhysical ? "LIVE ESP32" : "SIMULATED"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    {isSelected && (
+                      <rect
+                        x={x - 7}
+                        y={y - 7}
+                        width={W + 14}
+                        height={H + 14}
+                        rx="20"
+                        fill="#2b543d"
+                        opacity="0.08"
+                        className="transition-all duration-200"
+                      />
+                    )}
 
-          <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-gray-500 pt-2 border-t border-gray-200">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Healthy Zone (&lt;30%)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Warning (30-65%)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" /> Critical (&gt;65%)
-              </span>
-            </div>
-            <span>Physical Node: ESP32 + DHT22 + Relay + Servo</span>
-          </div>
-        </div>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={W}
+                      height={H}
+                      rx="16"
+                      fill={skin.fill}
+                      stroke={isSelected ? "#2b543d" : skin.stroke}
+                      strokeWidth={isSelected ? 4 : 2.5}
+                      className="transition-all duration-200"
+                    />
 
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-5 flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-200">
-              <div>
-                <h3 className="text-base font-bold text-gray-900 font-mono flex items-center gap-2">
-                  <span>{activeZone.id} DETAILED TELEMETRY</span>
-                </h3>
-                <p className="text-xs text-gray-500">{activeZone.name}</p>
-              </div>
-              <span
-                className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${
-                  isPhysicalNode
-                    ? "bg-amber-50 text-amber-600 border border-amber-200"
-                    : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                }`}
+                    <text x={x + 20} y={y + 36} fontSize="16" fontWeight="700" fill="#2c2721" letterSpacing="1.5">
+                      CHAMBER {zone.id.replace("ZONE-", "")}
+                    </text>
+                    <text x={x + 20} y={y + 58} fontSize="12" fontWeight="700" fill={skin.text} letterSpacing="2">
+                      {zone.status.toUpperCase()}
+                    </text>
+
+                    <text x={x + 20} y={y + 94} fontSize="17" fontWeight="600" fill="#413a30">
+                      {zone.temperature_c}°C <tspan fill="#c4bcab">|</tspan> {zone.humidity_pct}% RH
+                    </text>
+                    <text x={x + 20} y={y + 122} fontSize="13" fontWeight="600" fill={skin.text}>
+                      Risk {zone.risk_pct}%
+                    </text>
+
+                    <OnionPile cx={x + W - 52} cy={y + H - 42} />
+
+                    {zone.id === "ZONE-D" && (
+                      <g>
+                        <circle className="sensor-ring" cx={x + W - 28} cy={y + 26} r="7" fill="none" stroke="#da8d22" strokeWidth="2" />
+                        <circle cx={x + W - 28} cy={y + 26} r="5.5" fill="#da8d22" stroke="#fffaf0" strokeWidth="2" />
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+
+              <WallFan x={54} y={310} />
+              <WallFan x={866} y={310} />
+              <text x="54" y="366" fontSize="13" fontWeight="700" fill="#35684b" textAnchor="middle">
+                Intake
+              </text>
+              <text x="866" y="366" fontSize="13" fontWeight="700" fill="#35684b" textAnchor="middle">
+                Exhaust
+              </text>
+            </svg>
+            )}
+
+            {view === "heatmap" && (
+              <svg
+                viewBox="0 0 920 600"
+                className="w-full h-auto"
+                role="img"
+                aria-label="Top-down spoilage risk heatmap of six chambers"
               >
-                {isPhysicalNode ? "LIVE ESP32 NODE" : "SIMULATED ZONE"}
-              </span>
-            </div>
+                <rect x="36" y="96" width="848" height="464" rx="14" fill="#faf5ea" stroke="#99c0a4" strokeWidth="3" />
+                <path d="M 20 104 L 460 44 L 900 104" fill="none" stroke="#35684b" strokeWidth="5" strokeLinecap="round" />
+                <rect x="36" y="548" width="848" height="10" rx="5" fill="#c4bcab" />
 
-            <div className="grid grid-cols-2 gap-3 font-mono text-xs">
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Spoilage Risk</span>
-                <span className="text-xl font-black text-red-600 mt-0.5 block">{activeZone.risk_pct}%</span>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Estimated Shelf Life</span>
-                <span className="text-xl font-black text-orange-500 mt-0.5 block">{activeZone.shelf_life_days} DAYS</span>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Temperature</span>
-                <span className="text-sm font-bold text-gray-900 mt-0.5 block">{activeZone.temperature_c}°C</span>
-                <span className="text-[9px] text-emerald-600">{isPhysicalNode ? "LIVE ESP32" : "SIMULATED"}</span>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Humidity</span>
-                <span className="text-sm font-bold text-red-600 mt-0.5 block">{activeZone.humidity_pct}%</span>
-                <span className="text-[9px] text-emerald-600">{isPhysicalNode ? "LIVE ESP32" : "SIMULATED"}</span>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Airflow</span>
-                <span className="text-sm font-bold text-amber-600 mt-0.5 block">{activeZone.airflow}</span>
-                <span className="text-[9px] text-amber-600">DERIVED MODEL</span>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-gray-200">
-                <span className="text-gray-500 block text-[10px]">Stock Weight</span>
-                <span className="text-sm font-bold text-gray-900 mt-0.5 block">{activeZone.stock_kg} kg</span>
-              </div>
-            </div>
+                {zones.map((zone, idx) => {
+                  const col = idx % 3;
+                  const row = Math.floor(idx / 3);
+                  const x = COLS[col];
+                  const y = ROWS[row];
+                  const isSelected = zone.id === activeZone.id;
+                  const light = zone.risk_pct >= 55;
+                  return (
+                    <g
+                      key={zone.id}
+                      onClick={() => onSelectZone(zone.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectZone(zone.id);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${zone.name}, ${zone.status}, spoilage risk ${zone.risk_pct} percent`}
+                      className="cursor-pointer outline-none transition-all duration-300 hover:opacity-90 focus-visible:opacity-90"
+                    >
+                      <title>{`${zone.name} — click for details`}</title>
 
-            <div className="bg-white p-4 rounded-lg border border-gray-200 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-gray-700 flex items-center gap-1.5">
-                  <span>📷 VISUAL INSPECTION (CV SIMULATED)</span>
+                      {isSelected && (
+                        <rect x={x - 7} y={y - 7} width={W + 14} height={H + 14} rx="20" fill="#2b543d" opacity="0.12" />
+                      )}
+                      <rect
+                        x={x}
+                        y={y}
+                        width={W}
+                        height={H}
+                        rx="16"
+                        fill={heatColor(zone.risk_pct)}
+                        stroke={isSelected ? "#2b543d" : "transparent"}
+                        strokeWidth={isSelected ? 4 : 0}
+                        opacity={isSelected ? 1 : 0.88}
+                        className="transition-all duration-500"
+                      />
+
+                      <text x={x + 22} y={y + 46} fontSize="32" fontWeight="700" fill={light ? "#fdfbf5" : "#2c2721"}>
+                        {zone.id.replace("ZONE-", "")}
+                      </text>
+                      <text
+                        x={x + 22}
+                        y={y + 70}
+                        fontSize="12"
+                        fontWeight="700"
+                        letterSpacing="1.5"
+                        fill={light ? "rgba(253,251,245,0.85)" : "#5b5244"}
+                      >
+                        {zone.status.toUpperCase()}
+                      </text>
+                      <text x={x + 22} y={y + H - 40} fontSize="16" fontWeight="600" fill={light ? "#fdfbf5" : "#413a30"}>
+                        {zone.temperature_c}°C | {zone.humidity_pct}% RH
+                      </text>
+                      <text x={x + 22} y={y + H - 18} fontSize="13" fontWeight="700" fill={light ? "#fdfbf5" : "#2c2721"}>
+                        Risk {zone.risk_pct}%
+                      </text>
+
+                      {zone.id === "ZONE-D" && (
+                        <g>
+                          <circle className="sensor-ring" cx={x + W - 28} cy={y + 26} r="7" fill="none" stroke="#fffaf0" strokeWidth="2" />
+                          <circle cx={x + W - 28} cy={y + 26} r="5.5" fill="#fffaf0" opacity="0.95" />
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
+
+            {view === "heatmap" ? (
+              <div className="mt-5 pt-4 border-t border-cream-300">
+                <div
+                  aria-hidden
+                  className="h-3 rounded-full w-full"
+                  style={{ background: "linear-gradient(to right, #6aa07c, #da8d22, #bb4a2f)" }}
+                />
+                <div className="flex justify-between mt-1.5 text-[12px] font-bold text-charcoal-500">
+                  <span>Safe</span>
+                  <span>Moderate</span>
+                  <span>High</span>
+                  <span>Critical</span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-cream-300 text-[13px] font-medium text-charcoal-500">
+                <div className="flex items-center gap-5">
+                  <span className="flex items-center gap-2">
+                    <StatusDot tone="success" /> Healthy (&lt;40%)
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <StatusDot tone="warning" /> Warning (40–70%)
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <StatusDot tone="critical" pulse /> Critical (&gt;70%)
+                  </span>
+                </div>
+                <span className="flex items-center gap-1.5">
+                  <IconWind width={14} height={14} />
+                  Main duct flows intake → exhaust
                 </span>
-                <span className="text-emerald-600 text-[10px]">ONLINE</span>
               </div>
+            )}
+          </CardBody>
+        </Card>
 
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="p-2 bg-gray-50 rounded border border-gray-200 text-center">
-                  <span className="text-[10px] text-gray-500 block">Normal Appearance</span>
-                  <span className="text-base font-bold text-emerald-600">{activeZone.camera_status.normal_pct}%</span>
+        <div className="lg:col-span-5 space-y-6">
+          <Card>
+            <div key={activeZone.id} className="animate-scale-in">
+              <CardHeader className="!pb-4">
+                <div>
+                  <CardTitle>
+                    Chamber {activeZone.id.replace("ZONE-", "")}
+                    <span className="block text-[14px] font-sans font-medium text-charcoal-500 mt-1">{activeZone.name}</span>
+                  </CardTitle>
                 </div>
-                <div className="p-2 bg-gray-50 rounded border border-gray-200 text-center">
-                  <span className="text-[10px] text-gray-500 block">Abnormal Indicator</span>
-                  <span className="text-base font-bold text-red-600">{activeZone.camera_status.abnormal_pct}%</span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <Badge tone={statusTone(activeZone.status)} dot pulse={activeZone.risk_pct >= 70}>
+                    {activeZone.status}
+                  </Badge>
+                  <Badge tone={isPhysicalNode ? "gold" : "neutral"}>{isPhysicalNode ? "Live node" : "Modeled"}</Badge>
                 </div>
-              </div>
+              </CardHeader>
 
-              <div className="space-y-1 text-[11px] font-mono">
-                <span className="text-gray-500 block">Detected Indicators:</span>
-                {activeZone.camera_status.indicators.map((ind, idx) => (
-                  <div key={idx} className="flex items-center gap-1.5 text-gray-700">
-                    <span className="text-amber-600">•</span>
-                    <span>{ind}</span>
+              <CardBody className="pt-0">
+                <Tabs
+                  className="w-full mb-5 [&>button]:flex-1"
+                  value={tab}
+                  onChange={(t) => setTab(t)}
+                  items={[
+                    { id: "conditions", label: "Conditions" },
+                    { id: "forecast", label: "Forecast" },
+                    { id: "inspection", label: "Inspection" },
+                  ]}
+                />
+
+                {tab === "conditions" && (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        { label: "Temperature", value: `${activeZone.temperature_c}°C`, warn: activeZone.temperature_c >= 28 },
+                        { label: "Humidity", value: `${activeZone.humidity_pct}%`, warn: activeZone.humidity_pct >= 75 },
+                        { label: "Airflow", value: activeZone.airflow, warn: activeZone.airflow === "LOW" },
+                        { label: "Moisture", value: activeZone.moisture, warn: activeZone.moisture !== "Normal" },
+                      ].map((m) => (
+                        <div key={m.label} className="bg-cream-100 rounded-xl p-4 border border-cream-200">
+                          <span className="text-[12px] font-bold uppercase tracking-wider text-charcoal-500 block">{m.label}</span>
+                          <span className={`text-[19px] font-bold tabular-nums block mt-1 ${m.warn ? "text-warning-600" : "text-charcoal-900"}`}>
+                            {m.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <MetricBar
+                      label="Spoilage risk"
+                      value={activeZone.risk_pct}
+                      suffix="%"
+                      tone={progressTone(activeZone.risk_pct)}
+                      valueClassName={riskValueClass(activeZone.risk_pct)}
+                    />
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-white rounded-xl p-4 border border-cream-200 flex items-center justify-between">
+                        <span className="text-[13px] font-semibold text-charcoal-500">Stock</span>
+                        <span className="font-display font-semibold text-lg text-charcoal-900 tabular-nums">
+                          {activeZone.stock_kg.toLocaleString()} kg
+                        </span>
+                      </div>
+                      <div className="bg-white rounded-xl p-4 border border-cream-200 flex items-center justify-between">
+                        <span className="text-[13px] font-semibold text-charcoal-500">Shelf life</span>
+                        <span className="font-display font-semibold text-lg text-gold-600 tabular-nums">
+                          {activeZone.shelf_life_days} d
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl p-4 border bg-forest-50 border-forest-100 flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold text-forest-800">
+                          <IconFan width={16} height={16} /> Fan
+                        </span>
+                        <Badge tone={activeZone.fan_state === "ON" ? "success" : "neutral"}>{activeZone.fan_state}</Badge>
+                      </div>
+                      <div className="rounded-xl p-4 border bg-leaf-50 border-leaf-100 flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold text-leaf-700">
+                          <IconWind width={16} height={16} /> Vent
+                        </span>
+                        <Badge tone={activeZone.vent_state === "OPEN" ? "success" : "neutral"}>{activeZone.vent_state}</Badge>
+                      </div>
+                    </div>
+
+                    <p className="text-[12px] leading-relaxed text-charcoal-400">
+                      Data source: {isPhysicalNode ? "live ESP32 demonstration node" : "environmental model (simulated values)"}.
+                    </p>
                   </div>
-                ))}
+                )}
+
+                {tab === "forecast" && (
+                  <div className="space-y-5">
+                    {forecastForZone ? (
+                      <>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {[
+                            { label: "Now", value: forecastForZone.current_risk_pct },
+                            { label: "+6 h", value: forecastForZone.predictions.plus_6h },
+                            { label: "+12 h", value: forecastForZone.predictions.plus_12h },
+                            { label: "+24 h", value: forecastForZone.predictions.plus_24h },
+                          ].map((f, i) => (
+                            <div key={f.label} className="bg-cream-100 rounded-xl p-3.5 border border-cream-200 text-center">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-charcoal-500">{f.label}</div>
+                              <div className={`font-display font-semibold text-2xl tabular-nums mt-1 ${riskValueClass(f.value)}`}>
+                                {f.value}%
+                              </div>
+                              {i > 0 && (
+                                <div className={`text-[11px] font-bold mt-0.5 ${f.value > forecastForZone.current_risk_pct ? "text-critical-500" : "text-success-600"}`}>
+                                  {f.value > forecastForZone.current_risk_pct ? "↑" : f.value < forecastForZone.current_risk_pct ? "↓" : "→"}{" "}
+                                  {Math.abs(f.value - forecastForZone.current_risk_pct)} pts
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div>
+                          <h4 className="text-[14px] font-bold text-charcoal-800 mb-3">Explainable risk factors</h4>
+                          <div className="space-y-3.5">
+                            {forecastForZone.explainable_risk_factors.map((f) => (
+                              <MetricBar
+                                key={f.factor}
+                                label={f.factor}
+                                value={f.contribution_pct}
+                                suffix="%"
+                                tone={factorTone(f.level)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <Alert tone="info" title="Forecast unavailable">
+                        The spoilage forecast service could not be reached. Live conditions above remain available from
+                        the last telemetry sync.
+                      </Alert>
+                    )}
+                  </div>
+                )}
+
+                {tab === "inspection" && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-[15px] font-bold text-charcoal-800">Visual inspection</h4>
+                      <Badge tone="success" dot>
+                        Online
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-success-50 rounded-xl p-3 text-center border border-success-100">
+                        <span className="text-[12px] font-semibold uppercase tracking-wide text-success-700 block">Normal</span>
+                        <span className="font-display font-semibold text-2xl text-success-600 tabular-nums">
+                          {activeZone.camera_status.normal_pct}%
+                        </span>
+                      </div>
+                      <div className="bg-critical-50 rounded-xl p-3 text-center border border-critical-100">
+                        <span className="text-[12px] font-semibold uppercase tracking-wide text-critical-700 block">Abnormal</span>
+                        <span className="font-display font-semibold text-2xl text-critical-600 tabular-nums">
+                          {activeZone.camera_status.abnormal_pct}%
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[13px] font-semibold uppercase tracking-wider text-charcoal-500 mb-1.5">
+                      Detected indicators
+                    </p>
+                    <ul className="space-y-1.5">
+                      {activeZone.camera_status.indicators.map((ind, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-[14px] text-charcoal-700">
+                          <span aria-hidden className="mt-[7px] w-1.5 h-1.5 rounded-full bg-gold-500 shrink-0" />
+                          {ind}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardBody>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Chamber controls</CardTitle>
+                <CardSubtitle>Fan and ventilation commands for the selected chamber.</CardSubtitle>
               </div>
-            </div>
+              {!canOperate && <Badge tone="warning">View only</Badge>}
+            </CardHeader>
+            <CardBody className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  variant={activeZone.fan_state === "ON" ? "primary" : "secondary"}
+                  onClick={() => onControlFan?.(activeZone.fan_state === "ON" ? "OFF" : "ON")}
+                  disabled={!canOperate || !onControlFan || loading}
+                  loading={loading}
+                >
+                  Fan {activeZone.fan_state === "ON" ? "OFF" : "ON"}
+                </Button>
+                <Button
+                  variant={activeZone.vent_state === "OPEN" ? "primary" : "secondary"}
+                  onClick={() => onControlVent?.(activeZone.vent_state === "OPEN" ? "CLOSED" : "OPEN")}
+                  disabled={!canOperate || !onControlVent || loading}
+                >
+                  Vent {activeZone.vent_state === "OPEN" ? "Close" : "Open"}
+                </Button>
+              </div>
+              {!canOperate ? (
+                <p className="text-[13px] text-charcoal-500">
+                  Controls require an Operator or Admin role. Sign in with an elevated role to command actuators.
+                </p>
+              ) : (
+                <p className="text-[13px] text-charcoal-500">
+                  Commands are sent immediately over the facility actuator bridge. One physical node instruments
+                  Chamber D; other chambers respond through the environmental model.
+                </p>
+              )}
+            </CardBody>
+          </Card>
 
-            <div className="bg-red-50 border border-red-200 p-3.5 rounded-lg space-y-1.5 text-xs font-mono">
-              <span className="font-bold text-red-600 uppercase text-[10px] tracking-wider block">
-                MAIN RISK FACTORS FOR {activeZone.id}:
-              </span>
-              <ul className="space-y-1 text-red-700 text-[11px]">
-                <li>• High humidity retaining moisture in onion layers ({activeZone.humidity_pct}%)</li>
-                <li>• Stagnant airflow (derived from fan/vent state)</li>
-                <li>• Accelerated sprouting risk trajectory</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-gray-200 flex gap-2">
-            <button
-              onClick={() => onNavigatePage("prediction")}
-              className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-mono font-bold rounded-lg border border-gray-200"
-            >
-              PREDICTION →
-            </button>
-            <button
-              onClick={onApplyIntervention}
-              className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-mono font-bold rounded-lg shadow-md"
-            >
-              APPLY ACTION
-            </button>
+          <div className="flex gap-3">
+            <Button variant="secondary" fullWidth onClick={() => onNavigatePage("prediction")}>
+              Spoilage risk forecast <IconArrowRight width={15} height={15} />
+            </Button>
+            <Button variant="accent" fullWidth onClick={onApplyIntervention} disabled={!canOperate}>
+              Apply action
+            </Button>
           </div>
         </div>
       </div>

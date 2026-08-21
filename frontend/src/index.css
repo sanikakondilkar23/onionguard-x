@@ -2,781 +2,194 @@
 @tailwind components;
 @tailwind utilities;
 
-/* =========================================================
-   ONIONGUARD-X
-   Industrial Agricultural Storage UI
-   ========================================================= */
-
-:root {
-  font-family:
-    Inter,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
-
-  color: #292722;
-  background: #ebe8e1;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: #ebe8e1;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-
-  background: #ebe8e1;
-  color: #292722;
-}
-
-/* =========================================================
-   SCROLLBAR
-   ========================================================= */
-
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: #ddd9d0;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #aaa398;
-  border-radius: 2px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a94d27;
-}
-
-/* =========================================================
-   TEXT SELECTION
-   ========================================================= */
-
-::selection {
-  background: #c76a3d;
-  color: #ffffff;
-}
-
-/* =========================================================
-   GLOBAL ELEMENTS
-   ========================================================= */
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-}
-
-button {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* =========================================================
-   INDUSTRIAL PANEL
-   ========================================================= */
-
-.industrial-panel {
-  background: #f8f7f3;
-  border: 1px solid #d2cec5;
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(45, 40, 30, 0.05);
-}
-
-/* =========================================================
-   SECTION HEADERS
-   ========================================================= */
-
-.section-header {
-  padding-bottom: 10px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid #d3cfc6;
-}
-
-.section-title {
-  color: #302e29;
-  font-size: 13px;
-  font-weight: 750;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-
-.section-subtitle {
-  margin-top: 3px;
-  color: #777168;
-  font-size: 12px;
-}
-
-/* =========================================================
-   STATUS COLORS
-   ========================================================= */
-
-.status-healthy {
-  color: #4d704f;
-}
-
-.status-warning {
-  color: #9a741f;
-}
-
-.status-critical {
-  color: #a44836;
-}
-
-.status-neutral {
-  color: #716c63;
-}
-
-/* =========================================================
-   STATUS DOT
-   ========================================================= */
-
-.status-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
-  border-radius: 50%;
-}
-
-.status-dot.healthy {
-  background: #668a68;
-}
-
-.status-dot.warning {
-  background: #b18a2c;
-}
-
-.status-dot.critical {
-  background: #a94c39;
-}
-
-.status-dot.offline {
-  background: #8b867c;
-}
-
-/* =========================================================
-   KPI BLOCKS
-   ========================================================= */
-
-.kpi-block {
-  padding: 14px 16px;
-
-  background: #f8f7f3;
-
-  border: 1px solid #d3cfc6;
-  border-left: 3px solid #ad522c;
-  border-radius: 3px;
-}
-
-.kpi-label {
-  color: #777168;
-
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.kpi-value {
-  margin-top: 5px;
-
-  color: #292722;
-
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.kpi-unit {
-  margin-left: 4px;
-  color: #777168;
-  font-size: 12px;
-}
-
-/* =========================================================
-   STORAGE ZONES
-   ========================================================= */
-
-.storage-zone {
-  position: relative;
-  overflow: hidden;
-
-  background: #f8f7f3;
-
-  border: 1px solid #cbc7be;
-  border-radius: 3px;
-
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-
-.storage-zone:hover {
-  background: #f2f0ea;
-  border-color: #aaa398;
-}
-
-.storage-zone.healthy {
-  border-left: 4px solid #668a68;
-}
-
-.storage-zone.warning {
-  border-left: 4px solid #b18a2c;
-}
-
-.storage-zone.critical {
-  border-left: 4px solid #a44836;
-}
-
-/* =========================================================
-   LIVE ZONE — ZONE D
-   ========================================================= */
-
-.storage-zone.live {
-  background: #f7f0ea;
-  border-color: #b85d37;
-}
-
-.live-label {
-  color: #9c4829;
-
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.simulated-label {
-  color: #777168;
-
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-/* =========================================================
-   FACILITY GRID
-   ========================================================= */
-
-.facility-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-
-  gap: 1px;
-
-  background: #c8c4bb;
-  border: 1px solid #c8c4bb;
-}
-
-.facility-grid > * {
-  min-height: 145px;
-}
-
-/* =========================================================
-   INDUSTRIAL DIVIDER
-   ========================================================= */
-
-.industrial-divider {
-  width: 100%;
-  height: 1px;
-  background: #d4d0c7;
-}
-
-/* =========================================================
-   TABLES
-   ========================================================= */
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-thead th {
-  padding: 9px 10px;
-
-  background: #eeece6;
-
-  color: #6f6a61;
-
-  border-bottom: 1px solid #d0ccc3;
-
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.055em;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-tbody td {
-  padding: 10px;
-
-  color: #34312b;
-
-  border-bottom: 1px solid #dedbd4;
-
-  font-size: 13px;
-}
-
-tbody tr:hover td {
-  background: #f3f1eb;
-}
-
-/* =========================================================
-   INPUTS
-   ========================================================= */
-
-input,
-select,
-textarea {
-  background: #ffffff;
-  color: #292722;
-
-  border: 1px solid #c9c5bc;
-  border-radius: 3px;
-
-  outline: none;
-
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: #b65a34;
-  box-shadow: 0 0 0 2px rgba(182, 90, 52, 0.12);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #9a958b;
-}
-
-/* =========================================================
-   BUTTONS
-   ========================================================= */
-
-button {
-  border-radius: 3px;
-
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    transform 100ms ease;
-}
-
-button:active {
-  transform: translateY(1px);
-}
-
-/* Primary */
-
-.btn-industrial-primary {
-  background: #a84d27;
-  color: #ffffff;
-
-  border: 1px solid #8f3f20;
-}
-
-.btn-industrial-primary:hover {
-  background: #913f20;
-}
-
-/* Secondary */
-
-.btn-industrial-secondary {
-  background: #f5f3ee;
-  color: #403d36;
-
-  border: 1px solid #c8c4bb;
-}
-
-.btn-industrial-secondary:hover {
-  background: #e8e5de;
-}
-
-/* Critical */
-
-.btn-industrial-critical {
-  background: #a44836;
-  color: #ffffff;
-
-  border: 1px solid #893b2d;
-}
-
-.btn-industrial-critical:hover {
-  background: #8e3b2d;
-}
-
-/* =========================================================
-   INDUSTRIAL STATUS STRIP
-   ========================================================= */
-
-.status-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  min-height: 34px;
-  padding: 7px 11px;
-
-  background: #efede7;
-  border-top: 1px solid #d2cec5;
-  border-bottom: 1px solid #d2cec5;
-
-  color: #57534b;
-
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-}
-
-/* =========================================================
-   FACILITY MAP
-   ========================================================= */
-
-.facility-map {
-  position: relative;
-
-  background: #f7f6f1;
-
-  border: 1px solid #cbc7be;
-  border-radius: 3px;
-
-  overflow: hidden;
-}
-
-/* subtle engineering grid */
-
-.facility-map::before {
-  content: "";
-
-  position: absolute;
-  inset: 0;
-
-  background-image:
-    linear-gradient(
-      to right,
-      rgba(110, 100, 80, 0.045) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      rgba(110, 100, 80, 0.045) 1px,
-      transparent 1px
-    );
-
-  background-size: 25px 25px;
-
-  pointer-events: none;
-}
-
-/* =========================================================
-   AIRFLOW
-   ========================================================= */
-
-.airflow-line {
-  height: 2px;
-  background: #b87955;
-  opacity: 0.75;
-}
-
-.airflow-low {
-  background: #a44836;
-}
-
-.airflow-normal {
-  background: #668a68;
-}
-
-/* =========================================================
-   ACTUATOR CONTROL
-   ========================================================= */
-
-.control-panel {
-  background: #f5f3ed;
-
-  border: 1px solid #cbc7be;
-  border-radius: 3px;
-
-  padding: 14px;
-}
-
-.control-label {
-  color: #6e695f;
-
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.control-value {
-  margin-top: 4px;
-
-  color: #292722;
-
-  font-size: 15px;
-  font-weight: 700;
-}
-
-/* =========================================================
-   LIVE HARDWARE INDICATOR
-   ========================================================= */
-
-.hardware-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  color: #4d704f;
-
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.hardware-live::before {
-  content: "";
-
-  width: 7px;
-  height: 7px;
-
-  background: #668a68;
-
-  border-radius: 50%;
-}
-
-/* =========================================================
-   SIMULATION INDICATOR
-   ========================================================= */
-
-.hardware-simulated {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  color: #777168;
-
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.hardware-simulated::before {
-  content: "";
-
-  width: 7px;
-  height: 7px;
-
-  background: #999287;
-
-  border-radius: 50%;
-}
-
-/* =========================================================
-   CRITICAL ALERT
-   ========================================================= */
-
-.critical-alert {
-  padding: 12px 14px;
-
-  background: #f6ebe7;
-
-  border: 1px solid #d5aaa0;
-  border-left: 4px solid #a44836;
-  border-radius: 3px;
-
-  color: #7e3528;
-}
-
-/* =========================================================
-   WARNING ALERT
-   ========================================================= */
-
-.warning-alert {
-  padding: 12px 14px;
-
-  background: #f7f1df;
-
-  border: 1px solid #d9c994;
-  border-left: 4px solid #b18a2c;
-  border-radius: 3px;
-
-  color: #735b19;
-}
-
-/* =========================================================
-   HEALTHY ALERT
-   ========================================================= */
-
-.healthy-alert {
-  padding: 12px 14px;
-
-  background: #edf3ed;
-
-  border: 1px solid #c3d2c3;
-  border-left: 4px solid #668a68;
-  border-radius: 3px;
-
-  color: #466347;
-}
-
-/* =========================================================
-   CHART CONTAINER
-   ========================================================= */
-
-.chart-container {
-  background: #f8f7f3;
-
-  border: 1px solid #d2cec5;
-  border-radius: 3px;
-
-  padding: 14px;
-}
-
-/* =========================================================
-   BEFORE / AFTER
-   ========================================================= */
-
-.before-after {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-
-  border: 1px solid #cbc7be;
-  border-radius: 3px;
-
-  overflow: hidden;
-}
-
-.before-after > div {
-  padding: 15px;
-}
-
-.before {
-  background: #f3eee9;
-  border-right: 1px solid #d1ccc3;
-}
-
-.after {
-  background: #edf3ed;
-}
-
-.before-label,
-.after-label {
-  margin-bottom: 8px;
-
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.before-label {
-  color: #895d48;
-}
-
-.after-label {
-  color: #4d704f;
-}
-
-/* =========================================================
-   INTERVENTION SUCCESS
-   ========================================================= */
-
-.intervention-success {
-  padding: 13px 15px;
-
-  background: #edf3ed;
-
-  border: 1px solid #bdd0bd;
-  border-left: 4px solid #668a68;
-  border-radius: 3px;
-
-  color: #416143;
-
-  font-size: 12px;
-  font-weight: 750;
-}
-
-/* =========================================================
-   REMOVE AI-STYLE EFFECTS
-   ========================================================= */
-
-.glow,
-.neon,
-.glass,
-.glass-card,
-.gradient-card,
-.text-glow {
-  box-shadow: none !important;
-  text-shadow: none !important;
-
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
-@media (max-width: 1000px) {
-  .facility-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ── Watermelon UI · Base ────────────────────────────────────────────────
+   Warm cream canvas, generous type, calm agricultural rhythm. */
+
+@layer base {
+  html {
+    font-size: 17px; /* lifts the entire scale for readability */
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-cream-100 text-charcoal-900 font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    @apply bg-gold-200 text-charcoal-950;
+  }
+
+  /* Warm, unobtrusive scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.cream.400') transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: theme('colors.cream.400');
+    border-radius: 8px;
+    border: 2px solid theme('colors.cream.100');
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Consistent focus treatment across the system */
+  :focus-visible {
+    outline: 2px solid theme('colors.forest.500');
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
   }
 }
 
-@media (max-width: 700px) {
-  .facility-grid {
-    grid-template-columns: 1fr;
+@layer utilities {
+  /* Subtle paper grain for hero / sidebar surfaces */
+  .bg-grain {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 
-  .before-after {
-    grid-template-columns: 1fr;
-  }
-
-  .before {
-    border-right: none;
-    border-bottom: 1px solid #d1ccc3;
-  }
-
-  .kpi-value {
-    font-size: 20px;
+  .text-balance {
+    text-wrap: balance;
   }
 }
 
-@media (max-width: 480px) {
-  .kpi-block {
-    padding: 11px 12px;
-  }
+/* ── Landing scroll experience ─────────────────────────────────────────── */
 
-  .kpi-value {
-    font-size: 18px;
+@layer components {
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition:
+      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
   }
+  .reveal-left {
+    transform: translateX(-36px);
+  }
+  .reveal-right {
+    transform: translateX(36px);
+  }
+  .reveal-scale {
+    transform: scale(0.955);
+  }
+  .reveal-grow {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-grow.is-visible {
+    transform: scaleY(1);
+  }
+}
 
-  thead th,
-  tbody td {
-    padding: 8px;
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale,
+  .reveal-grow {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fan-spin {
+  animation: spin-slow 7s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes sensor-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.sensor-ring {
+  animation: sensor-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes drift-down {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+.scroll-hint {
+  animation: drift-down 2.2s ease-in-out infinite;
+}
+
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-line 1.1s ease-out 0.15s forwards;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .bar-grow {
+    animation: none;
   }
 }
